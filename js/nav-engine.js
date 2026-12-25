@@ -210,10 +210,12 @@ export function computeAllTimeMetrics(portfolioState, precomputedMetrics = null)
   const totalValuation = Math.max(0, safeFinite(metrics.totalValuation, 0));
   const totalDividends = Math.max(0, safeFinite(metrics.totalDividendsReceived, 0));
 
-  const allTimeCapitalGain = totalValuation - allTimePaidIn;
-  const allTimeCapitalGainPct = allTimePaidIn > 0 ? (allTimeCapitalGain / allTimePaidIn) * 100 : 0;
-  const allTimeTotalReturn = allTimeCapitalGain + totalDividends;
+  // Dividends are added directly to state.cash (inside totalValuation),
+  // so totalValuation - allTimePaidIn already includes dividends.
+  const allTimeTotalReturn = totalValuation - allTimePaidIn;
   const allTimeTotalReturnPct = allTimePaidIn > 0 ? (allTimeTotalReturn / allTimePaidIn) * 100 : 0;
+  const allTimeCapitalGain = allTimeTotalReturn - totalDividends;
+  const allTimeCapitalGainPct = allTimePaidIn > 0 ? (allTimeCapitalGain / allTimePaidIn) * 100 : 0;
 
   let portoFactor = 1;
   let yearsCount = 0;

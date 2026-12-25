@@ -190,10 +190,16 @@ describe("Seam 4: computeAllTimeMetrics(state, metrics)", () => {
     const allTime = computeAllTimeMetrics(sample, m);
 
     assertEqual(allTime.allTimePaidIn, 100_000_000, "allTimePaidIn");
-    assertEqual(allTime.allTimeCapitalGain, 40_000_000, "allTimeCapitalGain (140M - 100M)");
-    assertApprox(allTime.allTimeCapitalGainPct, 40.0, 1e-4, "allTimeCapitalGainPct");
-    assertEqual(allTime.allTimeTotalReturn, 50_000_000, "allTimeTotalReturn (+10M div)");
-    assertApprox(allTime.allTimeTotalReturnPct, 50.0, 1e-4, "allTimeTotalReturnPct");
+    assertEqual(allTime.allTimeTotalReturn, 40_000_000, "allTimeTotalReturn (140M - 100M, incl. 10M div in cash)");
+    assertApprox(allTime.allTimeTotalReturnPct, 40.0, 1e-4, "allTimeTotalReturnPct");
+    assertEqual(allTime.allTimeCapitalGain, 30_000_000, "allTimeCapitalGain (40M - 10M div, excl. dividends)");
+    assertApprox(allTime.allTimeCapitalGainPct, 30.0, 1e-4, "allTimeCapitalGainPct");
+
+    // Adding Rp 10M dividend into cash must keep capital gain unchanged and raise total return by exactly Rp 10M
+    const beforeDiv = { ...sample, cash: 10_000_000, dividends: [] };
+    const beforeAllTime = computeAllTimeMetrics(beforeDiv, computeMetrics(beforeDiv));
+    assertEqual(beforeAllTime.allTimeCapitalGain, allTime.allTimeCapitalGain, "dividend to cash does not distort capital gain");
+    assertEqual(allTime.allTimeTotalReturn - beforeAllTime.allTimeTotalReturn, 10_000_000, "dividend to cash raises total return 1x, not 2x");
 
     // Compound factor = 1.2 * 1.1 * 1.1 = 1.452 -> CAGR = (1.452^(1/3) - 1) * 100 = 13.2371%
     const expectedCagr = (Math.pow(1.2 * 1.1 * 1.1, 1 / 3) - 1) * 100;
@@ -202,12 +208,25 @@ describe("Seam 4: computeAllTimeMetrics(state, metrics)", () => {
     assertTrue(allTime.cagrAlphaIhsg > 0, "positive CAGR alpha vs IHSG");
   });
 
-  test("handles empty history and zero paid-in safely without NaN", () => {
+  test("handles empty history, zero paid-in, and dividends > totalValuation safely without NaN", () => {
     const emptyState = { meta: { activeYear: 2026 }, cash: 0, holdings: [], mutations: [], dividends: [], annualHistory: [] };
     const allTime = computeAllTimeMetrics(emptyState);
     assertEqual(allTime.allTimeCapitalGain, 0, "zero gain");
     assertEqual(allTime.cagrPct, 0, "zero cagr");
     assertTrue(Number.isFinite(allTime.allTimeTotalReturnPct), "finite totalReturnPct");
+
+    const heavyDivLoss = {
+      meta: { initialCapital: 100_000_000, initialNav: 1000, initialUnits: 100_000, activeYear: 2026 },
+      cash: 5_000_000,
+      holdings: [{ ticker: "BBRI", shares: 1000, avgPrice: 5000, currentPrice: 5000 }], // totalValuation = 10M
+      mutations: [],
+      dividends: [{ amount: 25_000_000 }], // dividends > totalValuation
+      annualHistory: [{ year: 2026, portfolio: null, ihsg: null, lq45: null, topUp: 100_000_000 }]
+    };
+    const lossRes = computeAllTimeMetrics(heavyDivLoss);
+    assertEqual(lossRes.allTimeTotalReturn, -90_000_000, "heavy loss totalReturn");
+    assertEqual(lossRes.allTimeCapitalGain, -115_000_000, "heavy loss capitalGain excl. dividends");
+    assertTrue(Number.isFinite(lossRes.allTimeCapitalGainPct), "finite capitalGainPct");
   });
 });
 
