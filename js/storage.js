@@ -3,9 +3,6 @@
 // Native ES Module (relative imports only for GitHub Pages & Vercel)
 // =========================================================================
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import {
   STORAGE_KEY,
   TEMPLATE_REV_KEY,
@@ -359,17 +356,18 @@ export function getPriceFreshnessInfo(h) {
 
 export function loadInitialState() {
   try {
-    const currentRev = localStorage.getItem(TEMPLATE_REV_KEY);
-    if (currentRev !== TEMPLATE_REV) {
-      const fresh = getInitialTemplateData();
-      localStorage.setItem(TEMPLATE_REV_KEY, TEMPLATE_REV);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
-      return fresh;
-    }
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      return mergeWithDefaults(JSON.parse(saved), getTodayISO());
+      const merged = mergeWithDefaults(JSON.parse(saved), getTodayISO());
+      if (localStorage.getItem(TEMPLATE_REV_KEY) !== TEMPLATE_REV) {
+        localStorage.setItem(TEMPLATE_REV_KEY, TEMPLATE_REV);
+      }
+      return merged;
     }
+    const fresh = getInitialTemplateData();
+    localStorage.setItem(TEMPLATE_REV_KEY, TEMPLATE_REV);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    return fresh;
   } catch (e) {
     console.warn("Gagal membaca localStorage:", e);
   }
@@ -389,11 +387,12 @@ export function createCloudSyncController({ getState, setState, onRemoteUpdate, 
   let cloudUserId = "local-browser";
   let db = null;
   let cloudDocRef = null;
+  let setDocFn = null;
 
   async function save() {
-    if (!isCloudConnected || !cloudDocRef) return;
+    if (!isCloudConnected || !cloudDocRef || !setDocFn) return;
     try {
-      await setDoc(
+      await setDocFn(
         cloudDocRef,
         { payload: JSON.stringify(getState()), updatedAt: new Date().toISOString() },
         { merge: true }
@@ -408,6 +407,16 @@ export function createCloudSyncController({ getState, setState, onRemoteUpdate, 
       const firebaseConfig = globalThis.__firebase_config;
       if (typeof firebaseConfig === "undefined" || !firebaseConfig) return;
       const cfg = typeof firebaseConfig === "string" ? JSON.parse(firebaseConfig) : firebaseConfig;
+      const [
+        { initializeApp },
+        { getAuth, signInAnonymously, signInWithCustomToken },
+        { getFirestore, doc, setDoc, onSnapshot }
+      ] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+      ]);
+      setDocFn = setDoc;
       const app = initializeApp(cfg);
       const auth = getAuth(app);
       const initialAuthToken = globalThis.__initial_auth_token;

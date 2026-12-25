@@ -14,11 +14,11 @@ Baca AGENTS.md, docs/ARCHITECTURE.md, docs/DESIGN.md, dan docs/HANDOFF.md. Semua
 
 ---
 
-## 2. Status Terkini Proyek (Last Updated: 2026-11-22)
+## 2. Status Terkini Proyek (Last Updated: 2026-12-26)
 
-- **Branch:** `main` (working tree bersih, seluruh perubahan sudah ter-commit).
+- **Branch:** `main` (perubahan hardening anti-data-loss & offline siap di-commit).
 - **Arsitektur:** 100% statis (native ES Modules, tanpa build step wajib), kompatibel penuh **GitHub Pages & Vercel** menggunakan relative path (`./...`).
-- **Unit Test:** `tests/test-runner.html` & `tests/core.test.js` — **14/14 ALL PASS** (Seam 1–6: `computeMetrics`, IPOT fees, `id-ID` number parser/formatter, `escapeHTML`, backup reminder, AES-GCM crypto).
+- **Unit Test:** `tests/test-runner.html` & `tests/core.test.js` — **16/16 ALL PASS** (Seam 1–7: `computeMetrics`, IPOT fees, `mergeWithDefaults`, `computeAllTimeMetrics`, `computeRebalancePlan`, `id-ID` number parser/formatter, `mutationsHistoryByYear` & `isPlausiblePrice`).
 
 ### Riwayat Commit Utama Terakhir
 | Commit | Ringkasan Perubahan |
@@ -32,9 +32,10 @@ Baca AGENTS.md, docs/ARCHITECTURE.md, docs/DESIGN.md, dan docs/HANDOFF.md. Semua
 | `c158a26` | **Upgrade `AGENTS.md` (6-Stage Lifecycle, Phase/Model Guard & `frontend-design`) + Global Cursor Pointer Fix:** Penambahan Pre-Flight Model & Phase Guard, matriks 6 Tahap Product Lifecycle anti-tumpang-tindih skill (termasuk opsi `frontend-design` & aturan QA wajib pada Quick Task), serta aturan CSS global `cursor: pointer` untuk seluruh `<button>`, `[data-onclick]`, `<select>`, `checkbox`, `radio`, dan `summary` di `css/styles.css`. |
 | `1832e7d` | **Design System SSOT (`docs/DESIGN.md`) & Revamp UI 13 Modal:** Pembuatan `docs/DESIGN.md` (Obsidian FinTech Surface: `#0C1117` canvas, `#141C24` surface, hairline border, Emerald `#10B981`, aturan `tabular-nums` vs `font-mono`, dan Pre-compiled Tailwind Guard), penambahan komponen semantik `.modal-*` di `css/styles.css`, serta perombakan seluruh 13 modal di `index.html`, input `#bulk-price-list` di `js/ui/portfolio.js`, dan state tombol tab aktif di `js/app.js`. |
 | `bb67908` | **Tahap 1 Skill Routing Update (`graphify` + `reverse-engineer-anything`):** Perluasan cakupan `graphify` untuk pemetaan *external knowledge corpus* (URL/PDF/screenshot/riset) serta pendaftaran skill global `reverse-engineer-anything` (`morluto/rea`) khusus dekompilasi binary/APK/WASM & forensik bundle eksternal tertutup di `AGENTS.md`. |
-| *(uncommitted)* | **Update Model Tier `Argon` → `Helium` & Fix Double-Counting Dividen All-Time:** Penggantian seluruh referensi model `Argon` → `Helium` di `AGENTS.md`, perbaikan bug *double-counting* dividen di `computeAllTimeMetrics()` (`js/nav-engine.js`), perjelas label `All-Time Capital Gain (Exc. Dividen)` (`index.html`), dan regression test anti-double-count di `tests/core.test.js` (**14/14 ALL PASS** via `/browser`). |
+| `775d21c` | **Update Model Tier `Argon` → `Helium` & Fix Double-Counting Dividen All-Time:** Penggantian seluruh referensi model `Argon` → `Helium` di `AGENTS.md`, perbaikan bug *double-counting* dividen di `computeAllTimeMetrics()` (`js/nav-engine.js`), perjelas label `All-Time Capital Gain (Exc. Dividen)` (`index.html`), dan regression test anti-double-count di `tests/core.test.js` (**14/14 ALL PASS** via `/browser`). |
+| *(uncommitted)* | **Hardening Anti-Data-Loss, True Offline PWA & Market Sync Guard:** `loadInitialState()` di `js/storage.js` kini mengutamakan data `localStorage` (tidak lagi menimpa saat `TEMPLATE_REV` berubah), Firebase dipindah ke lazy dynamic `import()` (0 request ke `www.gstatic.com` saat mode lokal), `handleYearRollover()` mengarsipkan mutasi ke `mutationsHistoryByYear[oldYear]` (`js/state.js` + `js/ui/analytics.js`), fallback proxy `js/market.js` dilengkapi `isPlausiblePrice()` (±40%) & `finally { clearTimeout }`, dan regression test Seam 7 di `tests/core.test.js` (**16/16 ALL PASS**, 0 console error di `/browser`). |
 
-> **Dokumen Spec Terkait:** `docs/specs/2026-11-22-performance-ux-security-roadmap.md`, `docs/specs/2026-11-22-copy-polish-kas-dan-sync.md`, `docs/specs/2026-11-22-design-system-and-modal-revamp.md`, `docs/specs/2026-12-26-fix-alltime-dividend-double-count.md`
+> **Dokumen Spec Terkait:** `docs/specs/2026-11-22-performance-ux-security-roadmap.md`, `docs/specs/2026-11-22-copy-polish-kas-dan-sync.md`, `docs/specs/2026-11-22-design-system-and-modal-revamp.md`, `docs/specs/2026-12-26-fix-alltime-dividend-double-count.md`, `docs/specs/2026-12-26-hardening-data-loss-and-offline.md`
 
 ---
 

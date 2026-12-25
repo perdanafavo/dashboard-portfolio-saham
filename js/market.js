@@ -78,6 +78,17 @@ export async function fetchTradingViewIDX(tickers) {
   return map;
 }
 
+export function isPlausiblePrice(candidate, referencePrice, maxJumpPct = 40) {
+  const price = Number(candidate);
+  if (!Number.isFinite(price) || price <= 0) return false;
+  const ref = Number(referencePrice);
+  if (!Number.isFinite(ref) || ref <= 0) return true;
+  const maxPct = Number(maxJumpPct);
+  if (!Number.isFinite(maxPct) || maxPct <= 0) return true;
+  const changePct = Math.abs((price - ref) / ref) * 100;
+  return changePct <= maxPct;
+}
+
 export async function fetchGoogleFinanceQuote(symbolWithExchange) {
   const url = `https://www.google.com/finance/quote/${encodeURIComponent(symbolWithExchange)}`;
   const proxyUrls = [
@@ -86,11 +97,10 @@ export async function fetchGoogleFinanceQuote(symbolWithExchange) {
   ];
 
   for (const pUrl of proxyUrls) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
       const res = await fetch(pUrl, { signal: controller.signal });
-      clearTimeout(timer);
       if (!res.ok) continue;
       const html = await res.text();
       const priceMatch = html.match(/data-last-price="([0-9.]+)"/);
@@ -104,6 +114,8 @@ export async function fetchGoogleFinanceQuote(symbolWithExchange) {
       }
     } catch {
       // Continue to next fallback
+    } finally {
+      clearTimeout(timer);
     }
   }
   return null;
@@ -118,17 +130,18 @@ export async function fetchYahooChart(symbol, range = "5d", interval = "1d") {
   ];
 
   for (const u of candidates) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4500);
       const res = await fetch(u, { signal: controller.signal });
-      clearTimeout(timer);
       if (!res.ok) continue;
       const json = await res.json();
       const result = json?.chart?.result?.[0];
       if (result?.meta) return result;
     } catch {
       // Try next endpoint
+    } finally {
+      clearTimeout(timer);
     }
   }
   return null;
@@ -136,11 +149,10 @@ export async function fetchYahooChart(symbol, range = "5d", interval = "1d") {
 
 export async function fetchStooqQuote(stooqSymbol) {
   const targetUrl = `https://stooq.com/q/l/?s=${encodeURIComponent(stooqSymbol)}&f=sd2t2ohlcv&h&e=csv`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4500);
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
     const res = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`, { signal: controller.signal });
-    clearTimeout(timer);
     if (!res.ok) return null;
     const text = await res.text();
     const lines = text.trim().split(/\r?\n/);
@@ -153,6 +165,8 @@ export async function fetchStooqQuote(stooqSymbol) {
     }
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
   return null;
 }
@@ -161,9 +175,10 @@ export async function fetchStooqQuote(stooqSymbol) {
  * Mengambil snapshot harga saham IDX & indeks benchmark (IHSG, LQ45)
  * secara berurutan dengan fallback: TradingView -> Google Finance -> Yahoo -> Stooq.
  * @param {string[]} tickers
+ * @param {Record<string, number>} [referencePrices]
  * @returns {Promise<{ sourceProviderLabel: string, stockQuotes: Record<string, { price: number, prevClose: number, lastTs: number|null }>, ihsgQuote: { price: number }|null, lq45Quote: { price: number }|null }>}
  */
-export async function fetchMarketQuotes(tickers = []) {
+export async function fetchMarketQuotes(tickers = [], referencePrices = {}) {
   const normalizedTickers = Array.from(
     new Set(tickers.map(sanitizeIdxSymbol).filter(Boolean))
   );
@@ -184,22 +199,28 @@ export async function fetchMarketQuotes(tickers = []) {
   await Promise.allSettled(
     normalizedTickers.map(async (ticker) => {
       let quote = tvMap[ticker] || null;
+      const refPrice = Number(referencePrices?.[ticker]) || 0;
 
       if (!quote) {
-        quote = await fetchGoogleFinanceQuote(`${ticker}:IDX`);
+        const gf = await fetchGoogleFinanceQuote(`${ticker}:IDX`);
+        if (gf && isPlausiblePrice(gf.price, refPrice)) quote = gf;
       }
       if (!quote) {
         const chartRes = await fetchYahooChart(`${ticker}.JK`, "5d", "1d");
         if (chartRes?.meta?.regularMarketPrice) {
-          quote = {
-            price: Number(chartRes.meta.regularMarketPrice),
-            prevClose: Number(chartRes.meta.chartPreviousClose || chartRes.meta.previousClose || 0),
-            lastTs: chartRes.meta.regularMarketTime || null
-          };
+          const yPrice = Number(chartRes.meta.regularMarketPrice);
+          if (isPlausiblePrice(yPrice, refPrice)) {
+            quote = {
+              price: yPrice,
+              prevClose: Number(chartRes.meta.chartPreviousClose || chartRes.meta.previousClose || 0),
+              lastTs: chartRes.meta.regularMarketTime || null
+            };
+          }
         }
       }
       if (!quote) {
-        quote = await fetchStooqQuote(`${ticker.toLowerCase()}.jk`);
+        const stq = await fetchStooqQuote(`${ticker.toLowerCase()}.jk`);
+        if (stq && isPlausiblePrice(stq.price, refPrice)) quote = stq;
       }
 
       if (quote && quote.price > 0) {

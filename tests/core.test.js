@@ -11,6 +11,7 @@ import {
   formatIDInputValue,
   formatLiveIDString
 } from "../js/storage.js";
+import { isPlausiblePrice } from "../js/market.js";
 
 // =========================================================================
 // Minimal Zero-Dependency Browser Test Runner
@@ -294,6 +295,46 @@ describe("Seam 6: Indonesian (id-ID) Number Parser & Live Input Formatter", () =
     assertEqual(formatIDInputValue(15552000, "int"), "15.552.000", "formatIDInputValue int");
     assertEqual(formatIDInputValue(3961.36, "dec", 2), "3.961,36", "formatIDInputValue dec 2");
     assertEqual(formatIDInputValue(1130.9663, "dec", 4, 4), "1.130,9663", "formatIDInputValue dec 4");
+  });
+});
+
+// =========================================================================
+// SEAM 7: Data Loss Guard (mutationsHistoryByYear) & Market Outlier Guard
+// =========================================================================
+describe("Seam 7: Hardening (mutationsHistoryByYear & isPlausiblePrice)", () => {
+  test("mergeWithDefaults keeps mutationsHistoryByYear backward-compatible and sanitized", () => {
+    const legacy = mergeWithDefaults({ cash: 100_000, holdings: [] }, "2026-12-26");
+    assertTrue(
+      legacy.mutationsHistoryByYear && typeof legacy.mutationsHistoryByYear === "object",
+      "legacy missing mutationsHistoryByYear defaults to object"
+    );
+    assertEqual(Object.keys(legacy.mutationsHistoryByYear).length, 0, "default mutationsHistoryByYear is empty");
+
+    const withArchive = mergeWithDefaults({
+      cash: 100_000,
+      holdings: [],
+      mutationsHistoryByYear: {
+        2026: [{ id: "m'bad)", date: "2026-01-15", type: "TOPUP", amount: 2_000_000, navAtTime: 1200 }],
+        invalidYear: [{ id: "x", amount: 1000 }],
+        1999: [{ id: "old", amount: 1000 }]
+      }
+    }, "2026-12-26");
+    assertEqual(withArchive.mutationsHistoryByYear[2026].length, 1, "2026 archive preserved");
+    assertTrue(!/['"()<>\\/]/.test(withArchive.mutationsHistoryByYear[2026][0].id), "archive id sanitized");
+    assertEqual(withArchive.mutationsHistoryByYear.invalidYear, undefined, "invalid year key ignored");
+    assertEqual(withArchive.mutationsHistoryByYear[1999], undefined, "pre-2000 year key ignored");
+  });
+
+  test("isPlausiblePrice rejects proxy outliers >±40% and handles invalid inputs safely", () => {
+    assertEqual(isPlausiblePrice(3050, 3000), true, "+1.67% plausible");
+    assertEqual(isPlausiblePrice(4200, 3000), true, "+40% boundary plausible");
+    assertEqual(isPlausiblePrice(4201, 3000), false, ">+40% rejected");
+    assertEqual(isPlausiblePrice(1799, 3000), false, "<-40% rejected");
+    assertEqual(isPlausiblePrice(5000, 0), true, "no reference -> allow positive");
+    assertEqual(isPlausiblePrice(5000, null), true, "null reference -> allow positive");
+    assertEqual(isPlausiblePrice(0, 3000), false, "zero candidate rejected");
+    assertEqual(isPlausiblePrice(NaN, 3000), false, "NaN candidate rejected");
+    assertEqual(isPlausiblePrice(-100, 3000), false, "negative candidate rejected");
   });
 });
 

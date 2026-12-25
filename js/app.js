@@ -210,7 +210,13 @@ window.syncMarketData = async function ({ force = false, silent = false } = {}) 
     const latestSessionLabel = formatIsoDateLabelWIB(latestSessionWIB) || jktNow.dateStr;
 
     const tickers = state.holdings.map((h) => h.ticker.toUpperCase().trim());
-    const marketSnapshot = await fetchMarketQuotes(tickers);
+    const referencePrices = {};
+    for (const h of state.holdings) {
+      const t = h.ticker.toUpperCase().trim();
+      const ref = Number(h.currentPrice || h.prevClose || 0);
+      if (t && ref > 0) referencePrices[t] = ref;
+    }
+    const marketSnapshot = await fetchMarketQuotes(tickers, referencePrices);
     sourceProviderLabel = marketSnapshot.sourceProviderLabel;
 
     for (const h of state.holdings) {

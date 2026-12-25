@@ -216,6 +216,7 @@ export function getInitialTemplateData() {
       { id: "m-09", date: "2026-09-15", type: "TOPUP", amount: 2500000, navAtTime: 1233.00002, unitsDelta: 2027.574988, note: "Top Up September 2026" },
       { id: "m-10", date: "2026-10-15", type: "TOPUP", amount: 2500000, navAtTime: 1129.762013, unitsDelta: 2212.855425, note: "Top Up Oktober 2026" }
     ],
+    mutationsHistoryByYear: {},
     dividends: [],
     dividendSchedules: JSON.parse(JSON.stringify(DIVIDEND_PRESETS)),
     journal: [],
@@ -361,23 +362,36 @@ export function mergeWithDefaults(raw, fallbackDate = getDefaultTodayWIB()) {
     rawMutations.length === 10 &&
     rawMutations.every((m, idx) => m && m.id === `m-0${idx + 1}`.slice(-4) && Math.abs(Number(m.navAtTime) - 1199.7646972697) < 0.0001);
 
+  const normalizeMutation = (m, idx, prefix = "m") => {
+    const amount = Math.abs(Number(m.amount) || 0);
+    const navAtTime = Number(m.navAtTime) > 0 ? Number(m.navAtTime) : initNav;
+    const type = String(m.type || "TOPUP").toUpperCase() === "WITHDRAW" ? "WITHDRAW" : "TOPUP";
+    const unitsDelta = Number(m.unitsDelta) || (navAtTime > 0 ? amount / navAtTime : 0);
+    return {
+      id: sanitizeId(m.id, `${prefix}-${idx}-${Date.now()}`),
+      date: String(m.date || fallbackDate),
+      type,
+      amount,
+      navAtTime,
+      unitsDelta,
+      note: String(m.note || "")
+    };
+  };
+
   const mutations = (isOldFlatTemplate ? def.mutations : rawMutations)
     .filter((m) => m && typeof m === "object")
-    .map((m, idx) => {
-      const amount = Math.abs(Number(m.amount) || 0);
-      const navAtTime = Number(m.navAtTime) > 0 ? Number(m.navAtTime) : initNav;
-      const type = String(m.type || "TOPUP").toUpperCase() === "WITHDRAW" ? "WITHDRAW" : "TOPUP";
-      const unitsDelta = Number(m.unitsDelta) || (navAtTime > 0 ? amount / navAtTime : 0);
-      return {
-        id: sanitizeId(m.id, `m-${idx}-${Date.now()}`),
-        date: String(m.date || fallbackDate),
-        type,
-        amount,
-        navAtTime,
-        unitsDelta,
-        note: String(m.note || "")
-      };
-    });
+    .map((m, idx) => normalizeMutation(m, idx, "m"));
+
+  const mutationsHistoryByYear = {};
+  if (source.mutationsHistoryByYear && typeof source.mutationsHistoryByYear === "object" && !Array.isArray(source.mutationsHistoryByYear)) {
+    for (const [yrKey, list] of Object.entries(source.mutationsHistoryByYear)) {
+      const yrNum = Number(yrKey);
+      if (!Number.isInteger(yrNum) || yrNum < 2000 || !Array.isArray(list)) continue;
+      mutationsHistoryByYear[yrNum] = list
+        .filter((m) => m && typeof m === "object")
+        .map((m, idx) => normalizeMutation(m, idx, `m-${yrNum}`));
+    }
+  }
 
   const dividends = (Array.isArray(source.dividends) ? source.dividends : def.dividends)
     .filter((d) => d && typeof d === "object")
@@ -497,6 +511,7 @@ export function mergeWithDefaults(raw, fallbackDate = getDefaultTodayWIB()) {
     cash,
     holdings: sanitizedHoldings,
     mutations,
+    mutationsHistoryByYear,
     dividends,
     dividendSchedules,
     journal,

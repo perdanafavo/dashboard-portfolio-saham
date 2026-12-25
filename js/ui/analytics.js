@@ -161,6 +161,12 @@ export function createAnalyticsUI(ctx) {
     state.meta.initialUnits = m.totalUnits;
     state.meta.initialCapital = m.totalValuation;
     state.meta.activeYear = newYear;
+    if (Array.isArray(state.mutations) && state.mutations.length > 0) {
+      if (!state.mutationsHistoryByYear || typeof state.mutationsHistoryByYear !== "object" || Array.isArray(state.mutationsHistoryByYear)) {
+        state.mutationsHistoryByYear = {};
+      }
+      state.mutationsHistoryByYear[oldYear] = state.mutations.map((mut) => ({ ...mut }));
+    }
     state.mutations = [];
 
     state.benchmark.ihsgStart = state.benchmark.ihsgEnd;
