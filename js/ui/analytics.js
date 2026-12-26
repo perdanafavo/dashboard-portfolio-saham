@@ -535,7 +535,7 @@ export function createAnalyticsUI(ctx) {
         ddEl.className = "text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 text-slate-400 dark:text-[#8E9BA8]";
       } else {
         ddEl.textContent = `${formatNum(dd.maxDrawdownPct, 2)}%`;
-        ddEl.className = `text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 ${dd.maxDrawdownPct < -0.0001 ? "text-rose-500" : "text-emerald-500"}`;
+        ddEl.className = `text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 ${colorClass(dd.maxDrawdownPct)}`;
       }
     }
     if (ddSubEl) {

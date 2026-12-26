@@ -114,7 +114,7 @@ export function registerPortfolioModals(ctx, { renderPortfolioTab }) {
 
     const cashEl = document.getElementById("buy-prev-cash");
     cashEl.textContent = formatIDR(remainingCash);
-    cashEl.className = `font-sans tabular-nums font-semibold ${remainingCash < 0 ? "text-rose-500" : "text-slate-700 dark:text-[#EEF2F6]"}`;
+    cashEl.className = `font-sans tabular-nums font-semibold ${remainingCash < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-700 dark:text-[#EEF2F6]"}`;
   };
 
   window.handleBuyStock = function (e) {
@@ -370,7 +370,7 @@ export function registerPortfolioModals(ctx, { renderPortfolioTab }) {
 
     const cashEl = document.getElementById("edit-prev-cash");
     cashEl.textContent = formatIDR(projCash);
-    cashEl.className = `font-sans tabular-nums font-semibold ${projCash < 0 ? "text-rose-500" : "text-slate-700 dark:text-[#EEF2F6]"}`;
+    cashEl.className = `font-sans tabular-nums font-semibold ${projCash < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-700 dark:text-[#EEF2F6]"}`;
   };
 
   window.handleEditHolding = function (e) {

@@ -46,7 +46,7 @@ export function createMutationsUI(ctx) {
     if (navEl) navEl.textContent = formatNum(nav, 4);
     if (deltaEl) {
       deltaEl.textContent = `${signedDelta >= 0 ? "+" : ""}${formatNum(signedDelta, 4)} unit`;
-      deltaEl.className = `font-sans tabular-nums ${signedDelta >= 0 ? "text-emerald-500" : "text-rose-500"}`;
+      deltaEl.className = `font-sans tabular-nums ${signedDelta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`;
     }
     if (afterEl) afterEl.textContent = `${formatNum(afterUnits, 4)} unit`;
   }

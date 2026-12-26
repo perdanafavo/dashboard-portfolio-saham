@@ -798,6 +798,36 @@ describe("Seam 17: Sync Hardening & Meta Title Guard", () => {
 });
 
 // =========================================================================
+// SEAM 18: Visual Signal Token Consistency Guard
+// =========================================================================
+describe("Seam 18: Profit/Loss Signal Color Consistency Guard", () => {
+  test("UI modules avoid standalone text-rose-500 / text-emerald-500 (use colorClass or 600/dark:400)", async () => {
+    const uiFiles = [
+      "../js/ui/portfolio.js",
+      "../js/ui/portfolio-modals.js",
+      "../js/ui/dividends.js",
+      "../js/ui/mutations.js",
+      "../js/ui/analytics.js",
+      "../js/ui/journal.js",
+      "../js/ui/calculator.js",
+      "../js/charts.js"
+    ];
+    const violations = [];
+    const badClassRe = /(?<![a-z-]:)text-(rose|emerald)-500\b/g;
+    for (const url of uiFiles) {
+      const res = await fetch(url);
+      assertTrue(res.ok, `fetch ${url} ok`);
+      const text = await res.text();
+      const matches = text.match(badClassRe);
+      if (matches && matches.length > 0) {
+        violations.push(`${url}: ${matches.join(", ")}`);
+      }
+    }
+    assertEqual(violations.length, 0, `inconsistent signal color tokens: ${violations.join(" | ")}`);
+  });
+});
+
+// =========================================================================
 // RUNNER & DOM REPORTER
 // =========================================================================
 const resultsEl = document.getElementById("test-results");

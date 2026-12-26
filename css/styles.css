@@ -530,16 +530,8 @@ html.dark .header-menu-item:hover {
   color: #f43f5e;
 }
 
-@media (hover: hover) {
-  .row-actions {
-    opacity: 0.48;
-    transition: opacity 150ms ease;
-  }
-
-  tr:hover .row-actions,
-  tr:focus-within .row-actions {
-    opacity: 1;
-  }
+.row-actions {
+  opacity: 1;
 }
 
 @media (max-width: 639px) {
