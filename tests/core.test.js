@@ -4,6 +4,7 @@ import {
   calculateIPOTSellFee,
   computeAllTimeMetrics,
   computeRebalancePlan,
+  computeBuyOnlyDCAPlan,
   computeStockSplit
 } from "../js/nav-engine.js";
 import { getInitialTemplateData, mergeWithDefaults, upsertDailyNavSnapshot, mergeDividendPayouts, resolveRolloverMonthIndex } from "../js/state.js";
@@ -11,7 +12,10 @@ import {
   parseIDNumber,
   formatIDInputValue,
   formatLiveIDString,
-  buildCSV
+  buildCSV,
+  formatIDR,
+  setPrivacyMode,
+  isPrivacyMode
 } from "../js/storage.js";
 import { isPlausiblePrice } from "../js/market.js";
 
@@ -479,6 +483,39 @@ describe("Seam 11: computeStockSplit", () => {
     assertEqual(computeStockSplit({ shares: 100, avgPrice: 1000, currentPrice: 1000 }, 0, 5), null, "oldRatio 0");
     assertEqual(computeStockSplit({ shares: 100, avgPrice: 1000, currentPrice: 1000 }, 1, -2), null, "negative newRatio");
     assertEqual(computeStockSplit({ shares: 0, avgPrice: 1000, currentPrice: 1000 }, 1, 5), null, "zero shares");
+  });
+});
+
+// =========================================================================
+// SEAM 12: Buy-Only DCA Rebalance & Privacy Mode
+// =========================================================================
+describe("Seam 12: computeBuyOnlyDCAPlan & Privacy Mode", () => {
+  test("allocates fresh budget only to underweight holdings without selling", () => {
+    const res = computeBuyOnlyDCAPlan(
+      [
+        { id: "a", ticker: "BBRI", shares: 1000, currentPrice: 5000, targetWeight: 60 },
+        { id: "b", ticker: "BMRI", shares: 1000, currentPrice: 5000, targetWeight: 40 }
+      ],
+      { totalValuation: 10000000 },
+      5000000
+    );
+    assertEqual(res.items[0].action, "BUY", "underweight BBRI buys");
+    assertEqual(res.items[0].suggestedLots >= 1, true, "at least 1 lot BBRI");
+    assertEqual(res.items[1].action !== "SELL", true, "never sells in DCA mode");
+    assertEqual(res.totalAllocated <= 5000000, true, "never exceeds budget");
+    assertEqual(res.totalAllocated + res.remainingCash, 5000000, "allocation + remaining equals budget");
+  });
+
+  test("privacy mode masks formatIDR and restores cleanly", () => {
+    const prev = isPrivacyMode();
+    try {
+      setPrivacyMode(true);
+      assertEqual(formatIDR(250000000), "Rp ••••••", "masked when enabled");
+      setPrivacyMode(false);
+      assertEqual(formatIDR(250000000).includes("250.000.000"), true, "visible when disabled");
+    } finally {
+      setPrivacyMode(prev);
+    }
   });
 });
 

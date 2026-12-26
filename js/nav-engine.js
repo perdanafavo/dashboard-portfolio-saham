@@ -352,6 +352,80 @@ export function computeRebalancePlan(holdings, metrics) {
 }
 
 /**
+ * Compute Buy-Only DCA allocation plan for fresh incoming cash (newBudget)
+ * without selling any existing holdings.
+ * @param {Array} holdings
+ * @param {object} metrics
+ * @param {number} newBudget
+ */
+export function computeBuyOnlyDCAPlan(holdings, metrics, newBudget) {
+  const budget = Math.max(0, safeFinite(newBudget, 0));
+  const safeHoldings = Array.isArray(holdings) ? holdings : [];
+  const baseVal = Math.max(0, safeFinite(metrics?.totalValuation, 0));
+  const targetTotal = baseVal + budget;
+
+  let totalTargetWeight = 0;
+  const rows = [];
+  let totalPositiveShortfall = 0;
+
+  for (const h of safeHoldings) {
+    if (!h || typeof h !== "object") continue;
+    const shares = Math.max(0, safeFinite(h.shares, 0));
+    const currentPrice = Math.max(0, safeFinite(h.currentPrice, 0));
+    const currentVal = shares * currentPrice;
+    const actualWeight = baseVal > 0 ? (currentVal / baseVal) * 100 : 0;
+    const targetWeight = Math.min(100, Math.max(0, safeFinite(h.targetWeight, 0)));
+    totalTargetWeight += targetWeight;
+    const targetVal = targetTotal > 0 ? (targetWeight / 100) * targetTotal : 0;
+    const shortfall = Math.max(0, targetVal - currentVal);
+    totalPositiveShortfall += shortfall;
+    rows.push({
+      id: h.id || "",
+      ticker: String(h.ticker || "").toUpperCase(),
+      name: String(h.name || ""),
+      shares,
+      currentPrice,
+      currentVal,
+      actualWeight,
+      targetWeight,
+      driftPct: actualWeight - targetWeight,
+      targetVal,
+      shortfall
+    });
+  }
+
+  let totalAllocated = 0;
+  const items = rows.map((r) => {
+    const lotPrice = r.currentPrice * 100;
+    const allocCash = budget > 0 && totalPositiveShortfall > 0
+      ? (r.shortfall / totalPositiveShortfall) * budget
+      : 0;
+    const suggestedLots = lotPrice > 0 && allocCash > 0 ? Math.floor(allocCash / lotPrice) : 0;
+    const estTradeValue = suggestedLots * lotPrice;
+    totalAllocated += estTradeValue;
+    return {
+      ...r,
+      diffIDR: allocCash,
+      suggestedLots,
+      action: suggestedLots > 0 ? "BUY" : "HOLD",
+      estTradeValue
+    };
+  });
+
+  return {
+    items,
+    totalTargetWeight,
+    impliedCashTargetPct: Math.max(0, 100 - totalTargetWeight),
+    isOverAllocated: totalTargetWeight > 100.0001,
+    totalValuation: baseVal,
+    newBudget: budget,
+    targetTotal,
+    totalAllocated,
+    remainingCash: Math.max(0, budget - totalAllocated)
+  };
+}
+
+/**
  * Compute post-split holding & dividend schedule values for Stock Split (e.g. 1:5)
  * or Reverse Split (e.g. 5:1) without altering total modal, valuation, units, or NAV.
  * @param {object} holding

@@ -19,7 +19,9 @@ import {
   getBackupReminderStatus,
   encryptBackupPayload,
   decryptBackupPayload,
-  buildCSV
+  buildCSV,
+  isPrivacyMode,
+  setPrivacyMode
 } from "./storage.js";
 import {
   formatUnixMarketDateWIB,
@@ -381,6 +383,28 @@ window.closeModal = function (id) {
   if (!el) return;
   el.classList.add("hidden");
   el.classList.remove("flex");
+};
+
+function updatePrivacyButtonUI() {
+  const hidden = isPrivacyMode();
+  const btn = document.getElementById("btn-toggle-privacy");
+  const iconOn = document.getElementById("icon-privacy-off");
+  const iconOff = document.getElementById("icon-privacy-on");
+  if (btn) {
+    btn.setAttribute("aria-pressed", hidden ? "true" : "false");
+    btn.title = hidden ? "Tampilkan nominal Rupiah" : "Sembunyikan nominal Rupiah (Privacy Mode)";
+  }
+  if (iconOn && iconOff) {
+    iconOn.classList.toggle("hidden", !hidden);
+    iconOff.classList.toggle("hidden", hidden);
+  }
+}
+
+window.togglePrivacyMode = function () {
+  const next = setPrivacyMode(!isPrivacyMode());
+  updatePrivacyButtonUI();
+  window.renderAll({ force: true });
+  showToast(next ? "Privacy Mode aktif (nominal Rp disamarkan)" : "Privacy Mode nonaktif");
 };
 
 window.toggleTheme = function () {
@@ -914,6 +938,7 @@ function initApp() {
   setupModalAccessibility();
   initLiveNumberInputs();
   updateBackupReminderUI();
+  updatePrivacyButtonUI();
   renderIconsIn(document.body);
   if (recordDailyNavSnapshot()) saveToLocalStorage();
   window.renderAll({ force: false });

@@ -25,13 +25,40 @@ export function formatNum(val, decimals = 2) {
   });
 }
 
+const PRIVACY_MODE_KEY = "portfolio_nav_privacy_mode_v1";
+let privacyModeEnabled = (() => {
+  try {
+    return typeof localStorage !== "undefined" && localStorage.getItem(PRIVACY_MODE_KEY) === "1";
+  } catch {
+    return false;
+  }
+})();
+
+export function isPrivacyMode() {
+  return privacyModeEnabled;
+}
+
+export function setPrivacyMode(enabled) {
+  privacyModeEnabled = Boolean(enabled);
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(PRIVACY_MODE_KEY, privacyModeEnabled ? "1" : "0");
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+  return privacyModeEnabled;
+}
+
 export function formatIDR(val) {
+  if (privacyModeEnabled) return "Rp ••••••";
   const n = Math.round(Number(val) || 0);
   const sign = n < 0 ? "-" : "";
   return `${sign}Rp ${Math.abs(n).toLocaleString("id-ID")}`;
 }
 
 export function formatSignedIDR(val) {
+  if (privacyModeEnabled) return "Rp ••••••";
   const n = Math.round(Number(val) || 0);
   if (n > 0) return `+Rp ${n.toLocaleString("id-ID")}`;
   if (n < 0) return `-Rp ${Math.abs(n).toLocaleString("id-ID")}`;
@@ -39,6 +66,7 @@ export function formatSignedIDR(val) {
 }
 
 export function formatCompactIDR(val) {
+  if (privacyModeEnabled) return "Rp •••";
   const n = Number(val) || 0;
   const abs = Math.abs(n);
   const sign = n < 0 ? "-" : "";

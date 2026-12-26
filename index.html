@@ -127,6 +127,19 @@
 
           <button
             type="button"
+            id="btn-toggle-privacy"
+            aria-pressed="false"
+            data-onclick="togglePrivacyMode()"
+            class="p-2 rounded-lg bg-slate-100 dark:bg-[#141C24] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-600 dark:text-[#8E9BA8] border border-slate-200/80 dark:border-white/[0.08] transition-colors"
+            title="Sembunyikan nominal Rupiah (Privacy Mode)"
+            aria-label="Sembunyikan atau tampilkan nominal Rupiah"
+          >
+            <i id="icon-privacy-on" data-lucide="eye" aria-hidden="true" class="w-4 h-4"></i>
+            <i id="icon-privacy-off" data-lucide="eye-off" aria-hidden="true" class="w-4 h-4 hidden"></i>
+          </button>
+
+          <button
+            type="button"
             data-onclick="toggleTheme()"
             class="p-2 rounded-lg bg-slate-100 dark:bg-[#141C24] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-600 dark:text-[#8E9BA8] border border-slate-200/80 dark:border-white/[0.08] transition-colors"
             title="Ubah tema tampilan"
@@ -415,6 +428,13 @@
             </button>
           </div>
         </div>
+        <div class="px-5 py-2.5 border-b border-slate-200/70 dark:border-white/[0.06] flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-medium text-slate-500 dark:text-[#8E9BA8] mr-1">Filter:</span>
+          <button type="button" data-portfolio-filter="all" aria-pressed="true" data-onclick="setPortfolioFilter('all')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors">Semua</button>
+          <button type="button" data-portfolio-filter="profit" aria-pressed="false" data-onclick="setPortfolioFilter('profit')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">Untung</button>
+          <button type="button" data-portfolio-filter="loss" aria-pressed="false" data-onclick="setPortfolioFilter('loss')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">Rugi</button>
+          <button type="button" data-portfolio-filter="unsynced" aria-pressed="false" data-onclick="setPortfolioFilter('unsynced')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">Perlu Sync</button>
+        </div>
 
         <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
           <table class="w-full text-left border-collapse">
@@ -477,6 +497,21 @@
               Reset
             </button>
           </div>
+        </div>
+        <div class="px-5 py-2.5 border-b border-slate-200/70 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <label for="rebalance-dca-budget" class="text-slate-600 dark:text-[#8E9BA8] font-medium whitespace-nowrap">Suntik Dana Baru (DCA):</label>
+            <input
+              type="text"
+              inputmode="numeric"
+              data-num-input="int"
+              id="rebalance-dca-budget"
+              placeholder="0 (Mode Normal)"
+              data-oninput="onRebalanceDCAInput(this.value)"
+              class="w-36 px-2.5 py-1 rounded-lg text-right font-sans tabular-nums bg-slate-50 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-[#EEF2F6] focus:outline-none focus:border-[#10B981]"
+            />
+          </div>
+          <span id="rebalance-dca-summary" class="hidden font-sans tabular-nums text-emerald-700 dark:text-[#10B981] font-medium"></span>
         </div>
         <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
           <table class="w-full text-left border-collapse">

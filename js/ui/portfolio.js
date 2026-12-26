@@ -1,4 +1,4 @@
-import { calculateIPOTBuyFee, calculateIPOTSellFee, computeRebalancePlan, computeStockSplit } from "../nav-engine.js";
+import { calculateIPOTBuyFee, calculateIPOTSellFee, computeRebalancePlan, computeBuyOnlyDCAPlan, computeStockSplit } from "../nav-engine.js";
 import {
   formatNum,
   formatIDR,
@@ -37,14 +37,33 @@ export function createPortfolioUI(ctx) {
     getEmitenColor
   } = ctx;
 
-  // Ephemeral UI state for Portfolio Table Search & Sort (does not mutate localStorage order)
+  // Ephemeral UI state for Portfolio Table Search, Filter & Sort (does not mutate localStorage order)
   let searchQuery = "";
+  let statusFilter = "all";
+  let dcaBudget = 0;
   let sortField = null;
   let sortDir = "desc";
 
   window.onPortfolioSearchInput = function (val) {
     searchQuery = String(val || "").trim().toLowerCase();
     renderPortfolioTableRows();
+  };
+
+  window.setPortfolioFilter = function (filterKey) {
+    statusFilter = ["all", "profit", "loss", "unsynced"].includes(filterKey) ? filterKey : "all";
+    document.querySelectorAll("[data-portfolio-filter]").forEach((btn) => {
+      const active = btn.getAttribute("data-portfolio-filter") === statusFilter;
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.className = active
+        ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors"
+        : "px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors";
+    });
+    renderPortfolioTableRows();
+  };
+
+  window.onRebalanceDCAInput = function (val) {
+    dcaBudget = Math.max(0, parseIDNumber(val, "int"));
+    renderRebalancingPanel(computeMetrics());
   };
 
   window.togglePortfolioSort = function (field) {
@@ -894,9 +913,17 @@ export function createPortfolioUI(ctx) {
     }
 
     let displayedHoldings = state.holdings.filter((h) => {
-      if (!searchQuery) return true;
-      const haystack = `${h.ticker || ""} ${h.name || ""} ${h.sector || ""}`.toLowerCase();
-      return haystack.includes(searchQuery);
+      if (searchQuery) {
+        const haystack = `${h.ticker || ""} ${h.name || ""} ${h.sector || ""}`.toLowerCase();
+        if (!haystack.includes(searchQuery)) return false;
+      }
+      if (statusFilter !== "all") {
+        const pl = (Number(h.shares) || 0) * ((Number(h.currentPrice) || 0) - (Number(h.avgPrice) || 0));
+        if (statusFilter === "profit" && !(pl > 0)) return false;
+        if (statusFilter === "loss" && !(pl < 0)) return false;
+        if (statusFilter === "unsynced" && getPriceFreshnessInfo(h).status === "VERIFIED_SYNC") return false;
+      }
+      return true;
     });
 
     if (sortField) {
@@ -917,11 +944,14 @@ export function createPortfolioUI(ctx) {
       });
     }
 
-    if (searchQuery && displayedHoldings.length === 0) {
+    if ((searchQuery || statusFilter !== "all") && displayedHoldings.length === 0) {
+      const msg = searchQuery
+        ? `Tidak ada emiten yang cocok dengan pencarian "<strong>${escapeHTML(searchQuery)}</strong>".`
+        : "Tidak ada emiten pada filter status ini.";
       rowsHTML += `
         <tr>
           <td colspan="10" class="py-6 px-4 text-center text-xs text-slate-500 dark:text-[#8E9BA8]">
-            Tidak ada emiten yang cocok dengan pencarian "<strong>${escapeHTML(searchQuery)}</strong>".
+            ${msg}
           </td>
         </tr>
       `;
@@ -1101,7 +1131,22 @@ export function createPortfolioUI(ctx) {
     const badge = document.getElementById("rebalance-allocation-badge");
     if (!tbody) return;
 
-    const plan = computeRebalancePlan(state.holdings, m);
+    const isDcaMode = dcaBudget > 0;
+    const plan = isDcaMode
+      ? computeBuyOnlyDCAPlan(state.holdings, m, dcaBudget)
+      : computeRebalancePlan(state.holdings, m);
+
+    const dcaSummary = document.getElementById("rebalance-dca-summary");
+    if (dcaSummary) {
+      if (isDcaMode) {
+        dcaSummary.classList.remove("hidden");
+        dcaSummary.textContent = plan.totalTargetWeight > 0
+          ? `Mode Beli Saja (DCA): Terpakai ${formatIDR(plan.totalAllocated)} • Sisa ${formatIDR(plan.remainingCash)}`
+          : "Isi Target (%) minimal 1 emiten agar dana baru bisa dibagi.";
+      } else {
+        dcaSummary.classList.add("hidden");
+      }
+    }
 
     if (badge) {
       if (plan.isOverAllocated) {
