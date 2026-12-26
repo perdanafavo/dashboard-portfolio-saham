@@ -7,7 +7,7 @@ import {
   computeBuyOnlyDCAPlan,
   computeStockSplit
 } from "../js/nav-engine.js";
-import { getInitialTemplateData, mergeWithDefaults, upsertDailyNavSnapshot, mergeDividendPayouts, resolveRolloverMonthIndex } from "../js/state.js";
+import { getInitialTemplateData, mergeWithDefaults, upsertDailyNavSnapshot, mergeDividendPayouts, resolveRolloverMonthIndex, filterNavHistoryByRange } from "../js/state.js";
 import {
   parseIDNumber,
   formatIDInputValue,
@@ -605,6 +605,44 @@ describe("Seam 13: Delegated Event Security & HTML Contract", () => {
       }
     }
     assertEqual(unallowlisted.length, 0, `unallowlisted data-on* handlers: ${unallowlisted.join(", ")}`);
+  });
+});
+
+// =========================================================================
+// SEAM 14: filterNavHistoryByRange()
+// =========================================================================
+describe("Seam 14: filterNavHistoryByRange()", () => {
+  const sampleHistory = [
+    { date: "2025-10-01", nav: 1000 },
+    { date: "2026-09-01", nav: 1080 },
+    { date: "2026-11-10", nav: 1120 },
+    { date: "2026-12-20", nav: 1150 },
+    { date: "2026-12-26", nav: 1165 }
+  ];
+
+  test("filters 30D, 90D, 1Y, and ALL accurately and sorts ascending", () => {
+    const r30 = filterNavHistoryByRange(sampleHistory, "30D", "2026-12-26");
+    assertEqual(r30.length, 2, "30D count");
+    assertEqual(r30[0].date, "2026-12-20", "30D start");
+
+    const r90 = filterNavHistoryByRange(sampleHistory, "90D", "2026-12-26");
+    assertEqual(r90.length, 3, "90D count");
+
+    const r1y = filterNavHistoryByRange(sampleHistory, "1Y", "2026-12-26");
+    assertEqual(r1y.length, 4, "1Y count");
+
+    const rAll = filterNavHistoryByRange(sampleHistory, "ALL", "2026-12-26");
+    assertEqual(rAll.length, 5, "ALL count");
+    assertEqual(rAll[0].date, "2025-10-01", "ALL start");
+  });
+
+  test("handles empty arrays, invalid entries, and falls back to latest snapshot when window is empty", () => {
+    assertEqual(filterNavHistoryByRange([], "30D", "2026-12-26").length, 0, "empty history");
+    assertEqual(
+      filterNavHistoryByRange([{ date: "2025-01-01", nav: 999 }, { date: "bad", nav: -1 }], "30D", "2026-12-26").length,
+      1,
+      "falls back to latest valid point"
+    );
   });
 });
 

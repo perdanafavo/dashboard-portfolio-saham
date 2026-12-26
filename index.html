@@ -241,6 +241,17 @@
   <!-- Main Workspace Container -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
+    <!-- Subtle Overdue Backup Banner (Shown only when >30 days or never backed up) -->
+    <div id="backup-overdue-banner" class="hidden rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-300">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shield-alert" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
+        <span id="backup-overdue-text" class="font-medium">Belum pernah backup JSON (&gt;30 hari)</span>
+      </div>
+      <button type="button" data-onclick="exportJSON()" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 transition-colors">
+        Backup JSON
+      </button>
+    </div>
+
     <!-- ===================================================================== -->
     <!-- TAB 1: PORTOFOLIO & KINERJA (UNIT PENYERTAAN DASHBOARD)               -->
     <!-- ===================================================================== -->
@@ -1247,6 +1258,33 @@
               <div id="ana-kpi-topup-year-sub" class="text-xs font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-3 pt-2.5 border-t border-slate-100 dark:border-white/[0.05]">Tahun ini: Rp 0</div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Historical Daily NAV Curve -->
+      <div id="nav-history-card" class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-base font-bold tracking-tight text-slate-900 dark:text-[#EEF2F6]">
+                Kurva Historis NAV per Unit
+              </h3>
+              <span id="nav-history-badge" class="px-2.5 py-0.5 rounded-md text-xs font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-[#8E9BA8]">
+                —
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-[#8E9BA8] mt-0.5">Rekam jejak harian nilai unit penyertaan (netral terhadap top up &amp; withdraw)</p>
+          </div>
+          <div class="flex items-center gap-1.5" role="group" aria-label="Rentang waktu kurva NAV">
+            <button type="button" data-nav-range="30D" aria-pressed="false" data-onclick="setNavHistoryRange('30D')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">30H</button>
+            <button type="button" data-nav-range="90D" aria-pressed="false" data-onclick="setNavHistoryRange('90D')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">90H</button>
+            <button type="button" data-nav-range="1Y" aria-pressed="false" data-onclick="setNavHistoryRange('1Y')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">1T</button>
+            <button type="button" data-nav-range="ALL" aria-pressed="true" data-onclick="setNavHistoryRange('ALL')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors">Semua</button>
+          </div>
+        </div>
+        <p id="nav-history-empty-note" class="hidden text-xs text-slate-500 dark:text-[#8E9BA8] mb-3 px-3 py-2 rounded-lg bg-slate-100/80 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.06]"></p>
+        <div class="relative h-64 w-full">
+          <canvas id="chart-nav-history"></canvas>
         </div>
       </div>
 

@@ -62,6 +62,7 @@ export const ALLOWED_DELEGATED_ACTIONS = new Set([
   "resetMutationNavToCurrent",
   "setDividendQuickDate",
   "setMutationQuickAmount",
+  "setNavHistoryRange",
   "setPortfolioFilter",
   "setSellFraction",
   "snapshotCurrentMonth",

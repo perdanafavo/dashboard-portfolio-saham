@@ -12,7 +12,7 @@ export function formatNum(val, decimals = 2) {
   });
 }
 
-const PRIVACY_MODE_KEY = "portfolio_nav_privacy_mode_v1";
+export const PRIVACY_MODE_KEY = "portfolio_nav_privacy_mode_v1";
 let privacyModeEnabled = (() => {
   try {
     return typeof localStorage !== "undefined" && localStorage.getItem(PRIVACY_MODE_KEY) === "1";

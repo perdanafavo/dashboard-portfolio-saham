@@ -1,5 +1,5 @@
 import { computeAllTimeMetrics } from "../nav-engine.js";
-import { MONTH_NAMES_ID, resolveRolloverMonthIndex } from "../state.js";
+import { MONTH_NAMES_ID, resolveRolloverMonthIndex, filterNavHistoryByRange } from "../state.js";
 import {
   formatNum,
   formatIDR,
@@ -7,6 +7,7 @@ import {
   formatCompactIDR,
   formatPct,
   colorClass,
+  isPrivacyMode,
   parseIDNumber,
   getNumInput,
   setNumInput
@@ -37,6 +38,107 @@ export function createAnalyticsUI(ctx) {
 
   const updateOrCreateChart = (key, canvas, config) => upsertChart(charts, key, canvas, config);
   let selectedAnalyticsYear = null;
+  let navHistoryRange = "ALL";
+
+  window.setNavHistoryRange = function (rangeKey) {
+    navHistoryRange = ["30D", "90D", "1Y", "ALL"].includes(rangeKey) ? rangeKey : "ALL";
+    document.querySelectorAll("[data-nav-range]").forEach((btn) => {
+      const active = btn.getAttribute("data-nav-range") === navHistoryRange;
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.className = active
+        ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors"
+        : "px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors";
+    });
+    renderNavHistoryChart();
+  };
+
+  function renderNavHistoryChart() {
+    const state = getState();
+    const canvas = document.getElementById("chart-nav-history");
+    const badgeEl = document.getElementById("nav-history-badge");
+    const noteEl = document.getElementById("nav-history-empty-note");
+    if (!canvas) return;
+
+    const rows = filterNavHistoryByRange(state.navHistory, navHistoryRange, getJakartaTimeInfo().dateStr);
+    const totalPoints = Array.isArray(state.navHistory) ? state.navHistory.length : 0;
+
+    if (badgeEl) {
+      if (rows.length >= 2) {
+        const first = Number(rows[0].nav) || 0;
+        const last = Number(rows[rows.length - 1].nav) || 0;
+        const chg = first > 0 ? ((last - first) / first) * 100 : 0;
+        badgeEl.textContent = `NAV ${formatNum(last, 4)} (${formatPct(chg)})`;
+        badgeEl.className = `px-2.5 py-0.5 rounded-md text-xs font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] ${colorClass(chg)}`;
+      } else if (rows.length === 1) {
+        badgeEl.textContent = `NAV ${formatNum(rows[0].nav, 4)} • 1 titik`;
+        badgeEl.className = "px-2.5 py-0.5 rounded-md text-xs font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-[#8E9BA8]";
+      } else {
+        badgeEl.textContent = "Belum ada snapshot harian";
+        badgeEl.className = "px-2.5 py-0.5 rounded-md text-xs font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-[#8E9BA8]";
+      }
+    }
+
+    if (noteEl) {
+      if (totalPoints < 2) {
+        noteEl.textContent = `Snapshot harian otomatis tersimpan setiap kali aplikasi dibuka (saat ini ${totalPoints} titik). Kurva tren mulai terbentuk mulai hari ke-2.`;
+        noteEl.classList.remove("hidden");
+      } else {
+        noteEl.classList.add("hidden");
+      }
+    }
+
+    const privacyOn = isPrivacyMode();
+    updateOrCreateChart("navHistory", canvas, {
+      type: "line",
+      data: {
+        labels: rows.map((r) => r.date),
+        datasets: [
+          {
+            label: "NAV / Unit",
+            data: rows.map((r) => Number(r.nav) || 0),
+            borderColor: "#10b981",
+            backgroundColor: "rgba(16, 185, 129, 0.12)",
+            fill: true,
+            tension: 0.25,
+            pointRadius: rows.length <= 14 ? 4 : 2,
+            pointHoverRadius: 5,
+            borderWidth: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, maxTicksLimit: 8 },
+            grid: { display: false }
+          },
+          y: {
+            ticks: {
+              color: getChartTextColor(),
+              font: { family: CHART_FONT_FAMILY, size: 11 },
+              callback: (v) => formatNum(v, 2)
+            },
+            grid: { color: getChartGridColor() }
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (tCtx) => {
+                const row = rows[tCtx.dataIndex];
+                const navText = ` NAV/Unit: ${formatNum(tCtx.raw, 4)}`;
+                if (privacyOn || !row || !row.valuation) return navText;
+                return [navText, ` Valuasi: ${formatIDR(row.valuation)}`];
+              }
+            }
+          }
+        }
+      }
+    });
+  }
 
   window.onAnalyticsYearChange = function () {
     const yr = Number(document.getElementById("analytics-year-select").value);
@@ -330,6 +432,9 @@ export function createAnalyticsUI(ctx) {
     if (alphaSub) {
       alphaSub.textContent = `IHSG CAGR: ${formatPct(allTime.ihsgCagrPct)} / thn`;
     }
+
+    // Historical Daily NAV Curve
+    renderNavHistoryChart();
 
     // Monthly Chart & Editable Table
     const monthRows = state.monthlyHistoryByYear[viewYr] || [];

@@ -1,12 +1,14 @@
 import { computeMetrics as computeMetricsEngine } from "./nav-engine.js";
 import { executeDelegatedExpression, findMissingDelegatedHandlers } from "./delegation.js";
 import {
+  STORAGE_KEY,
   getInitialTemplateData,
   mergeWithDefaults,
   ensureYearStructureForState,
   upsertDailyNavSnapshot
 } from "./state.js";
 import {
+  PRIVACY_MODE_KEY,
   initLiveNumberInputs,
   syncNumInputs,
   buildCSV,
@@ -438,12 +440,20 @@ function updateBackupReminderUI() {
   const dotEl = document.getElementById("backup-reminder-dot");
   const btnEl = document.getElementById("btn-export-json");
   const subEl = document.getElementById("backup-status-subtitle");
+  const bannerEl = document.getElementById("backup-overdue-banner");
+  const bannerTextEl = document.getElementById("backup-overdue-text");
   if (dotEl) {
     if (status.isDue) {
       dotEl.classList.remove("hidden");
     } else {
       dotEl.classList.add("hidden");
     }
+  }
+  if (bannerEl) {
+    bannerEl.classList.toggle("hidden", !status.isDue);
+  }
+  if (bannerTextEl && status.label) {
+    bannerTextEl.textContent = status.label;
   }
   if (btnEl && status.label) {
     btnEl.title = `Unduh backup data JSON (${status.label})`;
@@ -859,6 +869,26 @@ function initApp() {
   });
 
   setupDelegatedEvents();
+  window.addEventListener("storage", (e) => {
+    if (e.key === STORAGE_KEY && e.newValue) {
+      try {
+        state = mergeWithDefaults(JSON.parse(e.newValue), getTodayISO());
+        invalidateRenderCache();
+        window.renderAll({ force: false });
+        showToast("Data disinkronkan dari tab lain", "info");
+      } catch {
+        // Ignore malformed external storage payload
+      }
+    } else if (e.key === PRIVACY_MODE_KEY) {
+      setPrivacyMode(e.newValue === "1");
+      updatePrivacyButtonUI();
+      window.renderAll({ force: true });
+    } else if (e.key === "portfolio_nav_theme") {
+      document.documentElement.classList.toggle("dark", e.newValue !== "light");
+      invalidateRenderCache();
+      window.renderAll({ force: false });
+    }
+  });
   const missingActions = findMissingDelegatedHandlers(window);
   if (missingActions.length > 0) {
     console.warn("[Delegation] Missing handlers for allowlisted actions:", missingActions);

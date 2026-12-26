@@ -601,6 +601,29 @@ export function upsertDailyNavSnapshot(portfolioState, snapshot, maxDays = 1825)
   return true;
 }
 
+export function filterNavHistoryByRange(navHistory, rangeKey = "ALL", refDateStr = "") {
+  const list = Array.isArray(navHistory)
+    ? navHistory
+        .filter((item) => item && /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "")) && Number.isFinite(Number(item.nav)) && Number(item.nav) > 0)
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    : [];
+  const key = String(rangeKey || "ALL").toUpperCase();
+  if (key === "ALL" || list.length === 0) return list;
+
+  const daysMap = { "30D": 30, "90D": 90, "1Y": 365 };
+  const days = daysMap[key];
+  if (!days) return list;
+
+  const anchorStr = /^\d{4}-\d{2}-\d{2}$/.test(String(refDateStr || ""))
+    ? String(refDateStr)
+    : String(list[list.length - 1].date);
+  const anchorMs = Date.parse(`${anchorStr}T00:00:00Z`);
+  if (!Number.isFinite(anchorMs)) return list;
+  const cutoffIso = new Date(anchorMs - days * 86400000).toISOString().slice(0, 10);
+  const filtered = list.filter((item) => String(item.date) >= cutoffIso);
+  return filtered.length > 0 ? filtered : list.slice(-1);
+}
+
 export function ensureYearStructureForState(portfolioState, year) {
   const yr = Number(year);
   if (!yr || yr < 2000 || !portfolioState) return;
