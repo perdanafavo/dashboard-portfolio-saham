@@ -15,7 +15,7 @@ import {
   getNumInput,
   setNumInput
 } from "../storage.js";
-import { upsertChart, getChartTextColor, getChartGridColor } from "../charts.js";
+import { CHART_FONT_FAMILY, upsertChart, getChartTextColor, getChartGridColor } from "../charts.js";
 
 export function createMutationsUI(ctx) {
   let selectedMutationsYear = null;
@@ -414,15 +414,15 @@ export function createMutationsUI(ctx) {
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            x: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 10 } }, grid: { display: false } },
+            x: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 } }, grid: { display: false } },
             y: {
               position: "left",
-              ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 10 }, callback: (v) => formatCompactIDR(v) },
+              ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatCompactIDR(v) },
               grid: { color: getChartGridColor() }
             },
             y1: {
               position: "right",
-              ticks: { color: "#38bdf8", font: { family: "JetBrains Mono", size: 10 }, callback: (v) => formatNum(v, 0) },
+              ticks: { color: "#38bdf8", font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatNum(v, 0) },
               grid: { drawOnChartArea: false }
             }
           },

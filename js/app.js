@@ -160,15 +160,15 @@ function updateMarketSyncStatusUI() {
 
   if (state.marketSync.lastSyncError) {
     if (badgeEl) {
-      badgeEl.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold bg-rose-500/15 border border-rose-500/30 text-rose-600 dark:text-rose-300";
+      badgeEl.className = "inline-flex items-center gap-1.5 font-medium text-rose-600 dark:text-rose-400";
     }
     if (dotEl) dotEl.className = "w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0";
     statusText.textContent = state.marketSync.lastSyncError;
   } else if (state.marketSync.lastSyncAt) {
     if (badgeEl) {
-      badgeEl.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300";
+      badgeEl.className = "inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-[#EEF2F6]";
     }
-    if (dotEl) dotEl.className = "w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0";
+    if (dotEl) dotEl.className = "w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0";
     const dt = new Date(state.marketSync.lastSyncAt);
     const timeFmt = new Intl.DateTimeFormat("id-ID", {
       timeZone: "Asia/Jakarta",
@@ -354,14 +354,10 @@ window.switchTab = function (tabName) {
   if (panel) panel.classList.remove("hidden");
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.className =
-      "tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-[#8E9BA8] hover:bg-slate-100 dark:hover:bg-[#141C24] hover:text-slate-900 dark:hover:text-[#EEF2F6]";
+    const isTarget = btn.id === `tab-btn-${tabName}`;
+    btn.classList.toggle("is-active", isTarget);
+    btn.setAttribute("aria-selected", isTarget ? "true" : "false");
   });
-  const activeBtn = document.getElementById(`tab-btn-${tabName}`);
-  if (activeBtn) {
-    activeBtn.className =
-      "tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all bg-[#10B981] text-slate-950 shadow-sm shadow-[#10B981]/20";
-  }
 
   if (renderedTabVersion[tabName] === stateVersion) {
     updateMarketSyncStatusUI();

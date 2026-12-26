@@ -1,20 +1,20 @@
-# DESIGN.md — Sistem Desain & Kontrak Komponen UI (Obsidian FinTech Surface)
+# DESIGN.md — Sistem Desain & Kontrak Komponen UI (No-Purge-Risk Minimalist)
 
 Dokumen *Single Source of Truth* (SSOT) untuk arah visual, token warna (Dark & Light mode), tipografi finansial, komponen CSS semantik di `./css/styles.css`, serta aturan **Pre-compiled Static Tailwind Guard**. Wajib dibaca oleh UI/UX Designer, Frontend Developer, dan QA sebelum mengubah `index.html`, `./css/styles.css`, atau renderer DOM di `./js/ui/*.js`.
 
 ---
 
-## 1. Arah Estetika: Obsidian FinTech Surface
+## 1. Arah Estetika: Quiet Minimalist Dark-First Ledger
 
-- **Karakter Visual:** Presisi terminal finansial institusional (Bloomberg / Linear-inspired) dengan kontras tenang untuk pemantauan data portofolio berdurasi panjang.
+- **Dial (`antislop`):** `ENERGY 1 / RHYTHM 2 / MOTION 1` — tenang, jelas, dan fokus pada angka finansial tanpa efek dekoratif berlebihan.
 - **Prinsip Utama:**
-  1. **Flat Hairline Surfaces:** Hindari bayangan tebal berlapis atau gradien dekoratif berlebihan di kartu data. Gunakan permukaan datar (`#141C24` di Dark, `#FFFFFF` di Light) yang dipisahkan oleh garis *hairline* tipis (`rgba(238, 242, 246, 0.08)` di Dark, `#E2E8F0` di Light).
-  2. **Satu Aksen Fungsional per Konteks:**
-     - **Emerald (`#10B981`):** Aksi primer (Beli, Simpan, Konfirmasi), pertumbuhan NAV/TWR, dan status profit (*Unrealized / Realized Gain*).
-     - **Rose (`#F43F5E` / `#E11D48`):** Aksi jual saham, aksi destruktif (Hapus/Reset), dan status rugi (*Loss*).
-     - **Amber (`#F59E0B`):** Komponen biaya/fee sekuritas, proyeksi yield/dividen, dan tutup buku tahunan (*Rollover*).
-     - **Sky (`#0EA5E9`):** Kalibrasi baseline NAV, koreksi data emiten, dan informasi sinkronisasi.
-  3. **Kepadatan Terstruktur:** Angka utama menjadi titik fokus; label sekunder berukuran `11px–12px` (`text-xs`) dengan warna *muted* (`#8E9BA8` di Dark, `slate-500` di Light).
+  1. **Flat Hairline Surfaces:** Permukaan datar (`#141C24` di Dark, `#FFFFFF` di Light) dengan garis *hairline* tipis (`rgba(238, 242, 246, 0.08)` di Dark, `#E2E8F0` di Light).
+  2. **Warna Berfungsi Sebagai Sinyal, Bukan Dekorasi:**
+     - **Emerald (`#10B981`):** Aksi primer (Beli, Simpan, Konfirmasi), indikator tab aktif (garis bawah), pertumbuhan NAV/TWR, dan status profit.
+     - **Rose (`#F43F5E` / `#E11D48`):** Aksi jual, aksi destruktif (Hapus/Reset), error, dan status rugi.
+     - **Netral Slate/Muted:** Seluruh ikon tombol toolbar sekunder, tab non-aktif, border, dan teks status sync agar layar tetap tenang.
+  3. **Tab Garis Bawah (*Underline*) & Tap Target Mobile:** Navigasi 6 tab memakai class semantik `.tab-btn` / `.tab-btn.is-active` (`min-height: 44px` di mobile, tanpa kapsul hijau penuh).
+  4. **Istilah Saham Familiar:** Pertahankan istilah bursa yang sudah umum di aplikasi sekuritas Indonesia (`Avg. Price`, `Valuation`, `TWR`, `Unrealized P/L`).
 
 ---
 
@@ -38,9 +38,10 @@ Dokumen *Single Source of Truth* (SSOT) untuk arah visual, token warna (Dark & L
    - Semua nominal Rupiah (`Rp`), Harga Unit (`NAV/Unit` 4 desimal), Jumlah Unit Penyertaan, Lembar, Lot, Persentase (`%`), Fee, dan Tanggal **wajib** memakai `font-sans tabular-nums` (atau class `.modal-input` / `.tabular-nums`).
    - **Jangan** gunakan `font-mono` untuk angka Rupiah atau input nominal di tabel maupun di dalam modal.
 3. **Penggunaan `font-mono` (`JetBrains Mono`) Dibatasi Khusus Untuk:**
-   - Kode Emiten / Ticker Bursa (misal: `BBCA`, `ADRO`, `BMRI`).
    - Badge shortcut keyboard (`<kbd>1</kbd>`..`<kbd>6</kbd>`, `/`, `R`).
    - ID Teknis / Storage Key (`portfolio_nav_tracker_favo_v1`) dan textarea payload JSON mentah.
+4. **Grafik Chart.js Wajib Memakai `CHART_FONT_FAMILY` (`js/charts.js`):**
+   - Seluruh label sumbu, legend, dan tooltip grafik wajib mengimpor `CHART_FONT_FAMILY` (`'Plus Jakarta Sans', system-ui, sans-serif`) agar seragam dengan tabel dan modal.
 
 ---
 

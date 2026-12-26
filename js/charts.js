@@ -4,6 +4,8 @@
 
 import { formatNum, formatIDR, formatPct, colorClass } from "./storage.js";
 
+export const CHART_FONT_FAMILY = "'Plus Jakarta Sans', system-ui, sans-serif";
+
 export function getChartTextColor() {
   return document.documentElement.classList.contains("dark") ? "#94a3b8" : "#475569";
 }
@@ -73,7 +75,7 @@ export function renderAllocationChart({ charts, state, getEmitenColor }, m) {
       plugins: {
         legend: {
           position: "right",
-          labels: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 }, boxWidth: 10 }
+          labels: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, boxWidth: 10 }
         },
         tooltip: {
           callbacks: {
@@ -198,8 +200,8 @@ export function renderCalculatorChart(charts, curAvg, newAvg, buyPrice, targetPr
       responsive: true,
       maintainAspectRatio: false,
       scales: {
-        x: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 } }, grid: { display: false } },
-        y: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 }, callback: (v) => formatIDR(v) }, grid: { color: getChartGridColor() } }
+        x: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } }, grid: { display: false } },
+        y: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, callback: (v) => formatIDR(v) }, grid: { color: getChartGridColor() } }
       },
       plugins: {
         legend: { display: false },

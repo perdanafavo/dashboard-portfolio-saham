@@ -9,10 +9,10 @@
   />
   <title>Portfolio NAV Tracker — Sistem Unit Penyertaan Saham</title>
 
-  <!-- Google Fonts: Inter & JetBrains Mono for Tabular Financial Numbers -->
+  <!-- Google Fonts: Plus Jakarta Sans (UI & Charts) & JetBrains Mono (JSON/Kbd) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <!-- PWA Manifest & App Icons -->
   <meta name="theme-color" content="#0C1117" />
@@ -70,7 +70,7 @@
               <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-[#EEF2F6]">
                 Portofolio NAV Tracker
               </h1>
-              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/25">
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-white/[0.05] text-slate-500 dark:text-[#8E9BA8]">
                 Unit Penyertaan
               </span>
             </div>
@@ -99,7 +99,7 @@
             class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#141C24] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] transition-colors"
             title="Unduh backup data JSON"
           >
-            <i data-lucide="download" class="w-3.5 h-3.5 text-[#10B981]"></i>
+            <i data-lucide="download" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 dark:text-[#8E9BA8]"></i>
             <span class="hidden sm:inline">Export JSON</span>
             <span id="backup-reminder-dot" class="hidden w-2 h-2 rounded-full bg-amber-400" title="Disarankan backup rutin (>30 hari)"></span>
           </button>
@@ -111,7 +111,7 @@
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#141C24] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] transition-colors"
             title="Backup Terenkripsi (AES-GCM) & Pulihkan Data JSON"
           >
-            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-sky-400"></i>
+            <i data-lucide="shield-check" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 dark:text-[#8E9BA8]"></i>
             <span class="hidden sm:inline">Backup & Import</span>
           </button>
 
@@ -131,84 +131,90 @@
             class="p-2 rounded-lg bg-slate-100 dark:bg-[#141C24] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-600 dark:text-[#8E9BA8] border border-slate-200/80 dark:border-white/[0.08] transition-colors"
             title="Ubah tema tampilan"
           >
-            <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
-            <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-slate-700"></i>
+            <i data-lucide="sun" aria-hidden="true" class="w-4 h-4 hidden dark:block text-[#8E9BA8]"></i>
+            <i data-lucide="moon" aria-hidden="true" class="w-4 h-4 block dark:hidden text-slate-700"></i>
           </button>
         </div>
       </div>
 
-      <!-- Primary Tab Navigation (Left-aligned) -->
-      <nav class="flex items-center justify-start gap-1 overflow-x-auto no-scrollbar pb-3">
+      <!-- Primary Tab Navigation (Underline Tabs, Left-aligned) -->
+      <nav aria-label="Navigasi utama" class="flex items-center justify-start gap-2 overflow-x-auto no-scrollbar">
         <button
           type="button"
           id="tab-btn-portfolio"
+          aria-selected="true"
           data-onclick="switchTab('portfolio')"
           title="Tab 1: Portofolio & Kinerja (Tekan 1)"
-          class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all bg-[#10B981] text-slate-950 shadow-sm shadow-[#10B981]/20"
+          class="tab-btn is-active"
         >
-          <i data-lucide="briefcase" class="w-4 h-4"></i>
-          <span>Portofolio & Kinerja</span>
-          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-950/15 text-current opacity-80">1</kbd>
+          <i data-lucide="briefcase" aria-hidden="true" class="w-4 h-4"></i>
+          <span>Portofolio &amp; Kinerja</span>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-65">1</kbd>
         </button>
 
         <button
           type="button"
           id="tab-btn-dividends"
+          aria-selected="false"
           data-onclick="switchTab('dividends')"
           title="Tab 2: Dividen & Proyeksi (Tekan 2)"
-          class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-[#8E9BA8] hover:bg-slate-100 dark:hover:bg-[#141C24] hover:text-slate-900 dark:hover:text-[#EEF2F6]"
+          class="tab-btn"
         >
-          <i data-lucide="coins" class="w-4 h-4"></i>
-          <span>Dividen & Proyeksi</span>
-          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-75">2</kbd>
+          <i data-lucide="coins" aria-hidden="true" class="w-4 h-4"></i>
+          <span>Dividen &amp; Proyeksi</span>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-65">2</kbd>
         </button>
 
         <button
           type="button"
           id="tab-btn-mutations"
+          aria-selected="false"
           data-onclick="switchTab('mutations')"
           title="Tab 3: Mutasi Dana (Tekan 3)"
-          class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-[#8E9BA8] hover:bg-slate-100 dark:hover:bg-[#141C24] hover:text-slate-900 dark:hover:text-[#EEF2F6]"
+          class="tab-btn"
         >
-          <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+          <i data-lucide="arrow-left-right" aria-hidden="true" class="w-4 h-4"></i>
           <span>Mutasi Dana</span>
-          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-75">3</kbd>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-65">3</kbd>
         </button>
 
         <button
           type="button"
           id="tab-btn-analytics"
+          aria-selected="false"
           data-onclick="switchTab('analytics')"
           title="Tab 4: Grafik & Historis (Tekan 4)"
-          class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-[#8E9BA8] hover:bg-slate-100 dark:hover:bg-[#141C24] hover:text-slate-900 dark:hover:text-[#EEF2F6]"
+          class="tab-btn"
         >
-          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-          <span>Grafik & Historis</span>
-          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-75">4</kbd>
+          <i data-lucide="bar-chart-3" aria-hidden="true" class="w-4 h-4"></i>
+          <span>Grafik &amp; Historis</span>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-65">4</kbd>
         </button>
 
         <button
           type="button"
           id="tab-btn-journal"
+          aria-selected="false"
           data-onclick="switchTab('journal')"
           title="Tab 5: Jurnal TP / CL (Tekan 5)"
-          class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-[#8E9BA8] hover:bg-slate-100 dark:hover:bg-[#141C24] hover:text-slate-900 dark:hover:text-[#EEF2F6]"
+          class="tab-btn"
         >
-          <i data-lucide="book-open-check" class="w-4 h-4"></i>
+          <i data-lucide="book-open-check" aria-hidden="true" class="w-4 h-4"></i>
           <span>Jurnal TP / CL</span>
-          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-75">5</kbd>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-65">5</kbd>
         </button>
 
         <button
           type="button"
           id="tab-btn-calculator"
+          aria-selected="false"
           data-onclick="switchTab('calculator')"
           title="Tab 6: Kalkulator Average (Tekan 6)"
-          class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-[#8E9BA8] hover:bg-slate-100 dark:hover:bg-[#141C24] hover:text-slate-900 dark:hover:text-[#EEF2F6]"
+          class="tab-btn"
         >
-          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <i data-lucide="calculator" aria-hidden="true" class="w-4 h-4"></i>
           <span>Kalkulator Average</span>
-          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-75">6</kbd>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-65">6</kbd>
         </button>
       </nav>
     </div>
@@ -328,7 +334,7 @@
               class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-800 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] transition-colors"
               title="Ambil harga penutupan saham (.JK), IHSG, dan LQ45 terbaru secara otomatis (Shortcut: R)"
             >
-              <i id="icon-sync-market" data-lucide="cloud-download" class="w-4 h-4 text-[#10B981]"></i>
+              <i id="icon-sync-market" data-lucide="cloud-download" aria-hidden="true" class="w-4 h-4 text-slate-500 dark:text-[#8E9BA8]"></i>
               <span id="label-sync-market">Sync Harga & IHSG</span>
               <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/80 dark:bg-white/[0.06] text-slate-500 dark:text-[#8E9BA8]">R</kbd>
             </button>
@@ -338,7 +344,7 @@
               data-onclick="openBulkPriceModal()"
               class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] transition-colors"
             >
-              <i data-lucide="refresh-cw" class="w-4 h-4 text-sky-400"></i>
+              <i data-lucide="refresh-cw" aria-hidden="true" class="w-4 h-4 text-slate-500 dark:text-[#8E9BA8]"></i>
               <span>Edit Manual Harga</span>
             </button>
 
@@ -347,7 +353,7 @@
               data-onclick="openCashModal()"
               class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] transition-colors"
             >
-              <i data-lucide="edit-3" class="w-4 h-4 text-amber-400"></i>
+              <i data-lucide="edit-3" aria-hidden="true" class="w-4 h-4 text-slate-500 dark:text-[#8E9BA8]"></i>
               <span>Edit Saldo Kas</span>
             </button>
 
@@ -366,7 +372,7 @@
         <!-- Market Sync Status Strip -->
         <div class="pt-3 border-t border-slate-200/70 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#8E9BA8]">
           <div class="flex flex-wrap items-center gap-2.5">
-            <span id="market-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-medium bg-slate-100 dark:bg-[#0C1117] text-slate-600 dark:text-[#EEF2F6]">
+            <span id="market-sync-badge" class="inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-[#EEF2F6]">
               <span id="market-sync-dot" class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
               <span id="market-sync-status-text">Sinkron otomatis saat bursa tutup (16:15 WIB) siap</span>
             </span>
@@ -452,7 +458,7 @@
       <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] overflow-hidden text-left">
         <div class="px-5 py-4 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-500 dark:text-sky-400 flex items-center justify-center shrink-0">
+            <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-[#8E9BA8] flex items-center justify-center shrink-0">
               <i data-lucide="scale" class="w-4 h-4"></i>
             </div>
             <div>
@@ -636,7 +642,7 @@
             </div>
             <div class="p-4 sm:p-5 flex flex-col justify-between">
               <span class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]" title="Estimasi Dividen Setahun dibagi Modal Beli Saham (Avg. Price)">Yield on Cost (YoC)</span>
-              <strong id="div-hero-yoc" class="font-sans tabular-nums text-base sm:text-lg font-bold text-amber-500 dark:text-amber-400 mt-2 block">0,00%</strong>
+              <strong id="div-hero-yoc" class="font-sans tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-[#EEF2F6] mt-2 block">0,00%</strong>
             </div>
             <div class="p-4 sm:p-5 flex flex-col justify-between">
               <span class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]" title="Estimasi Dividen Setahun dibagi Valuasi Pasar Saham Saat Ini">Dividend Yield (Mkt)</span>
@@ -764,7 +770,7 @@
             <div class="rounded-lg bg-slate-50 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] grid grid-cols-2 divide-x divide-slate-200/80 dark:divide-white/[0.08]">
               <div class="p-3.5">
                 <span class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8] block">Tahun ke-5 / Bulan</span>
-                <strong id="div-proj-y5-monthly" class="text-base sm:text-lg font-extrabold font-sans tabular-nums text-amber-500 dark:text-amber-400 mt-0.5 block">Rp 0</strong>
+                <strong id="div-proj-y5-monthly" class="text-base sm:text-lg font-extrabold font-sans tabular-nums text-slate-900 dark:text-[#EEF2F6] mt-0.5 block">Rp 0</strong>
                 <span id="div-proj-y5-annual" class="text-[11px] font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] block mt-0.5">Rp 0 / thn</span>
               </div>
               <div class="p-3.5">
@@ -887,7 +893,7 @@
             <div class="p-5 flex flex-col justify-between">
               <div>
                 <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">Total Unit Penyertaan</div>
-                <div id="mut-kpi-total-units" class="text-lg sm:text-xl font-bold font-sans tabular-nums tracking-tight text-sky-600 dark:text-sky-400 mt-2">0,0000</div>
+                <div id="mut-kpi-total-units" class="text-lg sm:text-xl font-bold font-sans tabular-nums tracking-tight text-slate-900 dark:text-[#EEF2F6] mt-2">0,0000</div>
               </div>
               <div id="mut-kpi-nav-sub" class="text-xs font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-3 pt-2.5 border-t border-slate-100 dark:border-white/[0.05]">NAV Saat Ini: 1.000,0000</div>
             </div>
@@ -1092,7 +1098,7 @@
               data-onclick="syncMarketData({ force: true })"
               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-800 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] transition-colors"
             >
-              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-400"></i>
+              <i data-lucide="refresh-cw" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 dark:text-[#8E9BA8]"></i>
               <span>Sync IHSG & LQ45</span>
             </button>
 
@@ -1196,7 +1202,7 @@
             <div class="p-5 flex flex-col justify-between">
               <div>
                 <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">Akumulasi Top Up (All-Time)</div>
-                <div id="ana-kpi-total-topup" class="text-lg sm:text-xl font-bold font-sans tabular-nums tracking-tight text-indigo-600 dark:text-indigo-400 mt-2">Rp 0</div>
+                <div id="ana-kpi-total-topup" class="text-lg sm:text-xl font-bold font-sans tabular-nums tracking-tight text-slate-900 dark:text-[#EEF2F6] mt-2">Rp 0</div>
               </div>
               <div id="ana-kpi-topup-year-sub" class="text-xs font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-3 pt-2.5 border-t border-slate-100 dark:border-white/[0.05]">Tahun ini: Rp 0</div>
             </div>
@@ -1327,7 +1333,7 @@
                   <span>Win Rate Transaksi</span>
                   <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
                 </div>
-                <div id="journal-kpi-winrate" class="text-lg sm:text-xl font-bold font-sans tabular-nums tracking-tight text-amber-500 dark:text-amber-400 mt-2">
+                <div id="journal-kpi-winrate" class="text-lg sm:text-xl font-bold font-sans tabular-nums tracking-tight text-slate-900 dark:text-[#EEF2F6] mt-2">
                   0,0%
                 </div>
               </div>
@@ -1548,7 +1554,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="buy-ticker" class="modal-label">Kode Emiten</label>
-            <input type="text" id="buy-ticker" required maxlength="6" placeholder="Contoh: ADRO" data-oninput="this.value = this.value.toUpperCase(); updateBuyPreview()" class="modal-input font-mono font-bold uppercase" />
+            <input type="text" id="buy-ticker" required maxlength="6" placeholder="Contoh: ADRO" data-oninput="this.value = this.value.toUpperCase(); updateBuyPreview()" class="modal-input font-sans font-bold uppercase" />
           </div>
           <div>
             <label for="buy-name" class="modal-label">Sektor / Nama</label>
@@ -1660,7 +1666,7 @@
     <div class="modal-shell max-w-lg">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Jual / Withdraw Saham: <span id="sell-ticker-label" class="text-[#10B981] font-mono"></span></h3>
+          <h3 class="modal-title">Jual / Withdraw Saham: <span id="sell-ticker-label" class="text-[#10B981] font-sans"></span></h3>
           <p class="modal-subtitle">Perhitungan Fee Jual IPOT (termasuk Sales Tax PPh 0,10% &amp; VAT 12%)</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-sell')" aria-label="Tutup modal jual saham" class="modal-close-btn">
@@ -1796,7 +1802,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="div-ticker" class="modal-label">Kode Emiten</label>
-            <input type="text" id="div-ticker" list="div-ticker-options" required placeholder="BBRI" data-oninput="this.value = this.value.toUpperCase(); onDivTickerInput()" class="modal-input font-mono font-bold uppercase" />
+            <input type="text" id="div-ticker" list="div-ticker-options" required placeholder="BBRI" data-oninput="this.value = this.value.toUpperCase(); onDivTickerInput()" class="modal-input font-sans font-bold uppercase" />
             <datalist id="div-ticker-options"></datalist>
           </div>
           <div>
@@ -1942,7 +1948,7 @@
     <div class="modal-shell max-w-lg">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Edit Data Emiten: <span id="edit-holding-title-ticker" class="text-[#10B981] font-mono"></span></h3>
+          <h3 class="modal-title">Edit Data Emiten: <span id="edit-holding-title-ticker" class="text-[#10B981] font-sans"></span></h3>
           <p class="modal-subtitle">Koreksi kode emiten, nama, jumlah lembar/lot, average price, atau harga pasar</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-edit-holding')" aria-label="Tutup modal edit emiten" class="modal-close-btn">
@@ -1955,7 +1961,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="edit-holding-ticker" class="modal-label">Kode Emiten</label>
-            <input type="text" id="edit-holding-ticker" required maxlength="6" data-oninput="this.value = this.value.toUpperCase()" class="modal-input font-mono font-bold uppercase" />
+            <input type="text" id="edit-holding-ticker" required maxlength="6" data-oninput="this.value = this.value.toUpperCase()" class="modal-input font-sans font-bold uppercase" />
           </div>
           <div>
             <label for="edit-holding-name" class="modal-label">Nama Perusahaan / Sektor</label>
@@ -2043,7 +2049,7 @@
           </div>
           <div>
             <label for="mj-ticker" class="modal-label">Kode Emiten</label>
-            <input type="text" id="mj-ticker" required placeholder="ANTM" data-oninput="this.value = this.value.toUpperCase()" class="modal-input font-mono font-bold uppercase" />
+            <input type="text" id="mj-ticker" required placeholder="ANTM" data-oninput="this.value = this.value.toUpperCase()" class="modal-input font-sans font-bold uppercase" />
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2.5">

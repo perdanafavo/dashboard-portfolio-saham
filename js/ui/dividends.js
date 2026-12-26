@@ -12,6 +12,7 @@ import {
   setNumInput
 } from "../storage.js";
 import {
+  CHART_FONT_FAMILY,
   getChartTextColor,
   getChartGridColor,
   upsertChart
@@ -366,21 +367,21 @@ export function createDividendsUI(ctx) {
         responsive: true,
         maintainAspectRatio: false,
         scales: {
-          x: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 } }, grid: { display: false } },
+          x: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } }, grid: { display: false } },
           y: {
             position: "left",
-            ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 10 }, callback: (v) => formatCompactIDR(v) },
+            ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatCompactIDR(v) },
             grid: { color: getChartGridColor() }
           },
           y1: {
             position: "right",
-            ticks: { color: "#f59e0b", font: { family: "JetBrains Mono", size: 10 }, callback: (v) => formatCompactIDR(v) },
+            ticks: { color: "#f59e0b", font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatCompactIDR(v) },
             grid: { drawOnChartArea: false }
           }
         },
         plugins: {
           legend: {
-            labels: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 }, boxWidth: 12 }
+            labels: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, boxWidth: 12 }
           },
           tooltip: {
             callbacks: {
@@ -441,11 +442,11 @@ export function createDividendsUI(ctx) {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-              x: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 } }, grid: { display: false } },
-              y: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 10 }, callback: (v) => formatCompactIDR(v) }, grid: { color: getChartGridColor() } }
+              x: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } }, grid: { display: false } },
+              y: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatCompactIDR(v) }, grid: { color: getChartGridColor() } }
             },
             plugins: {
-              legend: { labels: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 }, boxWidth: 10 } },
+              legend: { labels: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, boxWidth: 10 } },
               tooltip: { callbacks: { label: (tooltipCtx) => ` ${tooltipCtx.dataset.label}: ${formatIDR(tooltipCtx.raw)}` } }
             }
           }
@@ -495,11 +496,11 @@ export function createDividendsUI(ctx) {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-              x: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 10 } }, grid: { display: false } },
-              y: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 10 }, callback: (v) => formatCompactIDR(v) }, grid: { color: getChartGridColor() } }
+              x: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatCompactIDR(v) }, grid: { color: getChartGridColor() } }
             },
             plugins: {
-              legend: { labels: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 }, boxWidth: 10 } },
+              legend: { labels: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, boxWidth: 10 } },
               tooltip: { callbacks: { label: (tooltipCtx) => ` ${tooltipCtx.dataset.label}: ${formatIDR(tooltipCtx.raw)}` } }
             }
           }
@@ -756,15 +757,15 @@ export function createDividendsUI(ctx) {
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            x: { stacked: true, ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 } }, grid: { display: false } },
+            x: { stacked: true, ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } }, grid: { display: false } },
             y: {
               stacked: true,
-              ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 10 }, callback: (v) => formatCompactIDR(v) },
+              ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatCompactIDR(v) },
               grid: { color: getChartGridColor() }
             }
           },
           plugins: {
-            legend: { labels: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 }, boxWidth: 10 } },
+            legend: { labels: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, boxWidth: 10 } },
             tooltip: {
               callbacks: {
                 label: (tooltipCtx) => ` ${tooltipCtx.dataset.label}: ${formatIDR(tooltipCtx.raw)}`
@@ -796,7 +797,7 @@ export function createDividendsUI(ctx) {
           maintainAspectRatio: false,
           cutout: "65%",
           plugins: {
-            legend: { position: "bottom", labels: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 }, boxWidth: 10 } },
+            legend: { position: "bottom", labels: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, boxWidth: 10 } },
             tooltip: {
               callbacks: {
                 label: (tooltipCtx) => {

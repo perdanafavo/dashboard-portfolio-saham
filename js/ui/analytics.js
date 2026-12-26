@@ -13,6 +13,7 @@ import {
   setNumInput
 } from "../storage.js";
 import {
+  CHART_FONT_FAMILY,
   getChartTextColor,
   getChartGridColor,
   upsertChart
@@ -372,11 +373,11 @@ export function createAnalyticsUI(ctx) {
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            x: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 } }, grid: { display: false } },
-            y: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 }, callback: (v) => `${formatNum(v, 1)}%` }, grid: { color: getChartGridColor() } }
+            x: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } }, grid: { display: false } },
+            y: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, callback: (v) => `${formatNum(v, 1)}%` }, grid: { color: getChartGridColor() } }
           },
           plugins: {
-            legend: { labels: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 } } },
+            legend: { labels: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } } },
             tooltip: { callbacks: { label: (tCtx) => ` ${tCtx.dataset.label}: ${formatPct(tCtx.raw)}` } }
           }
         }
@@ -435,11 +436,11 @@ export function createAnalyticsUI(ctx) {
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            x: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 } }, grid: { display: false } },
-            y: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 }, callback: (v) => `${formatNum(v, 1)}%` }, grid: { color: getChartGridColor() } }
+            x: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } }, grid: { display: false } },
+            y: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, callback: (v) => `${formatNum(v, 1)}%` }, grid: { color: getChartGridColor() } }
           },
           plugins: {
-            legend: { labels: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 } } },
+            legend: { labels: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } } },
             tooltip: { callbacks: { label: (tCtx) => ` ${tCtx.dataset.label}: ${formatPct(tCtx.raw)}` } }
           }
         }
@@ -475,11 +476,11 @@ export function createAnalyticsUI(ctx) {
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            x: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 } }, grid: { display: false } },
-            y: { ticks: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 10 }, callback: (v) => formatCompactIDR(v) }, grid: { color: getChartGridColor() } }
+            x: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } }, grid: { display: false } },
+            y: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatCompactIDR(v) }, grid: { color: getChartGridColor() } }
           },
           plugins: {
-            legend: { labels: { color: getChartTextColor(), font: { family: "JetBrains Mono", size: 11 } } },
+            legend: { labels: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } } },
             tooltip: { callbacks: { label: (tCtx) => ` ${tCtx.dataset.label}: ${formatIDR(tCtx.raw)}` } }
           }
         }
