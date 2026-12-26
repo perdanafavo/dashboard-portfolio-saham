@@ -46,7 +46,7 @@ export function createCalculatorUI(ctx) {
 
     const plEl = document.getElementById("calc-res-target-pl");
     plEl.textContent = formatSignedIDR(targetPL);
-    plEl.className = `text-base sm:text-lg font-bold font-mono mt-0.5 ${colorClass(targetPL)}`;
+    plEl.className = `text-base sm:text-lg font-bold font-sans tabular-nums mt-0.5 ${colorClass(targetPL)}`;
     document.getElementById("calc-res-target-pct").textContent = `Return: ${formatPct(targetPLPct)}`;
 
     renderCalculatorChart(ctx.charts, curAvg, newAvg, buyPrice, targetPrice);

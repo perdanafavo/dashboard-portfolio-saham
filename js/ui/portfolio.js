@@ -530,7 +530,7 @@ export function createPortfolioUI(ctx) {
         (h) => `
         <div class="modal-preview-box py-2.5 flex items-center justify-between gap-3">
           <div>
-            <span class="font-mono font-bold text-xs text-slate-900 dark:text-[#EEF2F6]">${escapeHTML(h.ticker)}</span>
+            <span class="font-sans font-bold text-xs text-slate-900 dark:text-[#EEF2F6]">${escapeHTML(h.ticker)}</span>
             <span class="block text-[11px] font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8]">Avg: ${formatNum(h.avgPrice, 2)}</span>
           </div>
           <input type="text" inputmode="numeric" data-num-input="int" data-holding-id="${escapeHTML(h.id)}" value="${Math.round(Number(h.currentPrice) || 0).toLocaleString("id-ID")}" required class="bulk-price-input modal-input w-32 py-1.5 text-right font-bold" />
@@ -720,18 +720,18 @@ export function createPortfolioUI(ctx) {
     const cashPct = m.totalValuation > 0 ? (m.cashBalance / m.totalValuation) * 100 : 0;
     const stockPct = m.totalValuation > 0 ? (m.stockValTotal / m.totalValuation) * 100 : 0;
     document.getElementById("kpi-total-valuation-sub").innerHTML = `
-      <span>Saham: <strong class="text-slate-700 dark:text-[#EEF2F6]">${formatIDR(m.stockValTotal)}</strong> (${formatNum(stockPct, 2)}%)</span>
-      <span class="text-slate-300 dark:text-white/20">&bull;</span>
-      <span>Kas: <strong class="text-slate-700 dark:text-[#EEF2F6]">${formatIDR(m.cashBalance)}</strong> (${formatNum(cashPct, 2)}%)</span>
+      <span class="whitespace-nowrap">Saham: <strong class="text-slate-700 dark:text-[#EEF2F6]">${formatIDR(m.stockValTotal)}</strong> (${formatNum(stockPct, 2)}%)</span>
+      <span class="text-slate-300 dark:text-white/20 px-1">&bull;</span>
+      <span class="whitespace-nowrap">Kas: <strong class="text-slate-700 dark:text-[#EEF2F6]">${formatIDR(m.cashBalance)}</strong> (${formatNum(cashPct, 2)}%)</span>
     `;
 
     document.getElementById("kpi-nav-unit").textContent = formatNum(m.currentNav, 4);
     const navDiff = m.currentNav - m.initNav;
-    document.getElementById("kpi-nav-unit-sub").innerHTML = `Awal: ${formatNum(m.initNav, 4)} <span class="font-mono ${colorClass(navDiff)}">(${navDiff >= 0 ? "+" : ""}${formatNum(navDiff, 2)})</span>`;
+    document.getElementById("kpi-nav-unit-sub").innerHTML = `Awal: ${formatNum(m.initNav, 4)} <span class="font-sans tabular-nums whitespace-nowrap ${colorClass(navDiff)}">(${navDiff >= 0 ? "+" : ""}${formatNum(navDiff, 2)})</span>`;
 
     document.getElementById("kpi-total-units").textContent = formatNum(m.totalUnits, 4);
     const unitDiff = m.totalUnits - m.initUnits;
-    document.getElementById("kpi-total-units-sub").innerHTML = `Awal: ${formatNum(m.initUnits, 4)} <span class="font-mono text-sky-500">(${unitDiff >= 0 ? "+" : ""}${formatNum(unitDiff, 2)})</span>`;
+    document.getElementById("kpi-total-units-sub").innerHTML = `Awal: ${formatNum(m.initUnits, 2)} <span class="font-sans tabular-nums whitespace-nowrap text-sky-500">(${unitDiff >= 0 ? "+" : ""}${formatNum(unitDiff, 2)})</span>`;
 
     const ytdEl = document.getElementById("kpi-ytd-return");
     ytdEl.textContent = formatPct(m.ytdReturnPct);
@@ -775,24 +775,24 @@ export function createPortfolioUI(ctx) {
 
     let rowsHTML = `
       <tr class="bg-slate-50/50 dark:bg-[#0C1117]/35">
-        <td class="py-3.5 px-4">
-          <div class="flex items-center gap-2.5">
-            <span class="w-9 h-9 rounded-lg bg-[#10B981]/10 border border-[#10B981]/25 text-[#10B981] font-sans font-bold text-xs flex items-center justify-center shrink-0">Kas</span>
+        <td class="py-3.5 px-3">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-[#10B981]/10 border border-[#10B981]/25 text-[#10B981] font-sans font-bold text-xs flex items-center justify-center shrink-0">Kas</span>
             <div>
               <div class="font-bold text-slate-900 dark:text-[#EEF2F6] text-xs sm:text-sm">Saldo Kas (RDN)</div>
               <div class="text-[11px] text-slate-500 dark:text-[#8E9BA8]">Dana siap beli saham</div>
             </div>
           </div>
         </td>
-        <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-400 dark:text-[#8E9BA8]">—</td>
-        <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-400 dark:text-[#8E9BA8]">—</td>
-        <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-400 dark:text-[#8E9BA8]">—</td>
-        <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-700 dark:text-[#EEF2F6]">${formatIDR(m.cashBalance)}</td>
-        <td class="py-3.5 px-3 text-right font-sans tabular-nums font-semibold text-slate-900 dark:text-[#EEF2F6]">${formatIDR(m.cashBalance)}</td>
-        <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-400 dark:text-[#8E9BA8]">Rp 0 (0,00%)</td>
-        <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-700 dark:text-[#8E9BA8]">${m.totalCost > 0 ? formatNum((m.cashBalance / m.totalCost) * 100, 2) : "0,00"}%</td>
-        <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-700 dark:text-[#8E9BA8]">${formatNum(cashPct, 2)}%</td>
-        <td class="py-3.5 px-4 text-center">
+        <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-400 dark:text-[#8E9BA8]">—</td>
+        <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-400 dark:text-[#8E9BA8]">—</td>
+        <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-400 dark:text-[#8E9BA8]">—</td>
+        <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-700 dark:text-[#EEF2F6]">${formatIDR(m.cashBalance)}</td>
+        <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap font-semibold text-slate-900 dark:text-[#EEF2F6]">${formatIDR(m.cashBalance)}</td>
+        <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-400 dark:text-[#8E9BA8]">Rp 0 (0,00%)</td>
+        <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-700 dark:text-[#8E9BA8]">${m.totalCost > 0 ? formatNum((m.cashBalance / m.totalCost) * 100, 2) : "0,00"}%</td>
+        <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-700 dark:text-[#8E9BA8]">${formatNum(cashPct, 2)}%</td>
+        <td class="py-3.5 px-2 text-center whitespace-nowrap">
           <button type="button" data-onclick="openCashModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/70 dark:border-white/[0.08] transition-colors">Edit Kas</button>
         </td>
       </tr>
@@ -910,25 +910,25 @@ export function createPortfolioUI(ctx) {
       const safeId = escapeHTML(h.id);
       rowsHTML += `
         <tr class="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
-          <td class="py-3.5 px-4">
-            <div class="flex items-center gap-2.5">
-              <span class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-[#0C1117] border border-slate-200 dark:border-white/[0.08] font-sans font-bold text-xs flex items-center justify-center text-slate-900 dark:text-[#EEF2F6] shrink-0">
+          <td class="py-3.5 px-3">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#0C1117] border border-slate-200 dark:border-white/[0.08] font-sans font-bold text-xs flex items-center justify-center text-slate-900 dark:text-[#EEF2F6] shrink-0">
                 ${escapeHTML(h.ticker)}
               </span>
               <div class="min-w-0">
                 <div class="font-bold text-slate-900 dark:text-[#EEF2F6] text-xs sm:text-sm">${escapeHTML(h.ticker)}</div>
-                <div class="text-[11px] text-slate-500 dark:text-[#8E9BA8] truncate max-w-[150px]">${escapeHTML(h.name || "")}</div>
+                <div class="text-[11px] text-slate-500 dark:text-[#8E9BA8] truncate" style="max-width:96px">${escapeHTML(h.name || "")}</div>
               </div>
             </div>
           </td>
-          <td class="py-3.5 px-3 text-right font-sans tabular-nums">
+          <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap">
             <div class="font-semibold text-slate-900 dark:text-[#EEF2F6]">${shares.toLocaleString("id-ID")} <span class="text-[10px] text-slate-400 dark:text-[#8E9BA8]">lbr</span></div>
             <div class="text-[11px] text-slate-500 dark:text-[#8E9BA8]">${formatNum(shares / 100, 2)} lot</div>
           </td>
-          <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-700 dark:text-[#8E9BA8]">
+          <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-700 dark:text-[#8E9BA8]">
             ${formatNum(avg, 2)}
           </td>
-          <td class="py-3.5 px-3 text-right">
+          <td class="py-3.5 px-2 text-right whitespace-nowrap">
             <div class="inline-flex flex-col items-end">
               <input
                 type="text"
@@ -936,19 +936,19 @@ export function createPortfolioUI(ctx) {
                 data-num-input="int"
                 value="${Math.round(cur).toLocaleString("id-ID")}"
                 data-onchange="updateSinglePrice('${safeId}', this.value)"
-                class="w-24 px-2.5 py-1.5 rounded-lg text-right font-sans tabular-nums font-bold text-xs sm:text-sm border ${priceInputStyle} focus:outline-none focus:ring-1 focus:ring-[#10B981]"
+                class="w-20 px-2 py-1.5 rounded-lg text-right font-sans tabular-nums font-bold text-xs sm:text-sm border ${priceInputStyle} focus:outline-none focus:ring-1 focus:ring-[#10B981]"
                 title="Klik untuk edit harga manual"
               />
               ${priceBadgeHTML}
             </div>
           </td>
-          <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-700 dark:text-[#8E9BA8]">
+          <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-700 dark:text-[#8E9BA8]">
             ${formatIDR(cost)}
           </td>
-          <td class="py-3.5 px-3 text-right font-sans tabular-nums font-semibold text-slate-900 dark:text-[#EEF2F6]">
+          <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap font-semibold text-slate-900 dark:text-[#EEF2F6]">
             ${formatIDR(val)}
           </td>
-          <td class="py-3.5 px-3 text-right font-sans tabular-nums">
+          <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap">
             <div class="font-bold ${colorClass(pl)}">${formatSignedIDR(pl)}</div>
             <div class="flex items-center justify-end gap-1.5 mt-0.5">
               <div class="w-12 h-1.5 rounded-full bg-slate-200/80 dark:bg-[#0C1117] overflow-hidden flex ${pl >= 0 ? "justify-start" : "justify-end"}" title="Proporsi P/L terhadap posisi terbesar">
@@ -959,14 +959,14 @@ export function createPortfolioUI(ctx) {
               </span>
             </div>
           </td>
-          <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-700 dark:text-[#8E9BA8]">
+          <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-700 dark:text-[#8E9BA8]">
             ${formatNum(fundAlloc, 2)}%
           </td>
-          <td class="py-3.5 px-3 text-right font-sans tabular-nums">
+          <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap">
             <div class="font-semibold text-slate-900 dark:text-[#EEF2F6]">${formatNum(valWeight, 2)}%</div>
             <div class="text-[10px] ${colorClass(valEffect)}">${formatPct(valEffect)}</div>
           </td>
-          <td class="py-3.5 px-4 text-center">
+          <td class="py-3.5 px-2 text-center whitespace-nowrap">
             <div class="inline-flex items-center gap-1">
               <button type="button" data-onclick="openBuyModal('${safeId}')" aria-label="Beli atau tambah ${escapeHTML(h.ticker)}" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-[#10B981]/15 hover:bg-[#10B981]/25 text-emerald-600 dark:text-[#10B981]" title="Tambah / Average">Beli</button>
               <button type="button" data-onclick="openSellModal('${safeId}')" aria-label="Jual ${escapeHTML(h.ticker)}" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400" title="Jual / TP / CL">Jual</button>
@@ -991,21 +991,21 @@ export function createPortfolioUI(ctx) {
       const stockValWeight = m.totalValuation > 0 ? (m.stockValTotal / m.totalValuation) * 100 : 0;
       tfoot.innerHTML = `
         <tr class="border-b border-slate-200/70 dark:border-white/[0.06] text-slate-600 dark:text-[#8E9BA8] font-semibold">
-          <td colspan="4" class="py-2.5 px-4">Subtotal Saham</td>
-          <td class="py-2.5 px-3 text-right font-sans tabular-nums">${formatIDR(m.stockCostTotal)}</td>
-          <td class="py-2.5 px-3 text-right font-sans tabular-nums text-slate-800 dark:text-[#EEF2F6]">${formatIDR(m.stockValTotal)}</td>
-          <td class="py-2.5 px-3 text-right font-sans tabular-nums ${colorClass(stockPL)}">${formatSignedIDR(stockPL)} (${formatPct(stockPLPct)})</td>
-          <td class="py-2.5 px-3 text-right font-sans tabular-nums">${formatNum(stockCostAlloc, 2)}%</td>
-          <td class="py-2.5 px-3 text-right font-sans tabular-nums">${formatNum(stockValWeight, 2)}%</td>
+          <td colspan="4" class="py-2.5 px-3">Subtotal Saham</td>
+          <td class="py-2.5 px-2 text-right font-sans tabular-nums whitespace-nowrap">${formatIDR(m.stockCostTotal)}</td>
+          <td class="py-2.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-800 dark:text-[#EEF2F6]">${formatIDR(m.stockValTotal)}</td>
+          <td class="py-2.5 px-2 text-right font-sans tabular-nums whitespace-nowrap ${colorClass(stockPL)}">${formatSignedIDR(stockPL)} (${formatPct(stockPLPct)})</td>
+          <td class="py-2.5 px-2 text-right font-sans tabular-nums whitespace-nowrap">${formatNum(stockCostAlloc, 2)}%</td>
+          <td class="py-2.5 px-2 text-right font-sans tabular-nums whitespace-nowrap">${formatNum(stockValWeight, 2)}%</td>
           <td></td>
         </tr>
         <tr>
-          <td colspan="4" class="py-3.5 px-4 text-slate-900 dark:text-[#EEF2F6]">Total Portofolio (Saham + Kas)</td>
-          <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-800 dark:text-[#8E9BA8]">${formatIDR(m.totalCost)}</td>
-          <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-900 dark:text-[#EEF2F6]">${formatIDR(m.totalValuation)}</td>
-          <td class="py-3.5 px-3 text-right font-sans tabular-nums ${colorClass(totalPL)}">${formatSignedIDR(totalPL)} (${formatPct(totalPLPct)})</td>
-          <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-700 dark:text-[#8E9BA8]">${m.totalCost > 0 ? "100,00%" : "0,00%"}</td>
-          <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-900 dark:text-[#EEF2F6]">${m.totalValuation > 0 ? "100,00%" : "0,00%"}</td>
+          <td colspan="4" class="py-3.5 px-3 text-slate-900 dark:text-[#EEF2F6]">Total Portofolio (Saham + Kas)</td>
+          <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-800 dark:text-[#8E9BA8]">${formatIDR(m.totalCost)}</td>
+          <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-900 dark:text-[#EEF2F6]">${formatIDR(m.totalValuation)}</td>
+          <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap ${colorClass(totalPL)}">${formatSignedIDR(totalPL)} (${formatPct(totalPLPct)})</td>
+          <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-700 dark:text-[#8E9BA8]">${m.totalCost > 0 ? "100,00%" : "0,00%"}</td>
+          <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-900 dark:text-[#EEF2F6]">${m.totalValuation > 0 ? "100,00%" : "0,00%"}</td>
           <td></td>
         </tr>
       `;

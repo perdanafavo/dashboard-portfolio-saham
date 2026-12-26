@@ -250,6 +250,30 @@ export function escapeHTML(str) {
     .replace(/'/g, "&#39;");
 }
 
+function escapeCSVCell(value) {
+  if (value === null || value === undefined) return "";
+  let str = typeof value === "number" ? (Number.isFinite(value) ? String(value) : "") : String(value);
+  if (
+    typeof value !== "number" &&
+    str.length > 0 &&
+    (/^[=+@\t\r]/.test(str) || (str.startsWith("-") && !/^-?\d+([.,]\d+)?$/.test(str)))
+  ) {
+    str = `'${str}`;
+  }
+  if (/[",\n\r;]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function buildCSV(headers, rows) {
+  const headLine = (Array.isArray(headers) ? headers : []).map(escapeCSVCell).join(",");
+  const bodyLines = (Array.isArray(rows) ? rows : []).map((row) =>
+    (Array.isArray(row) ? row : []).map(escapeCSVCell).join(",")
+  );
+  return `\uFEFF${[headLine, ...bodyLines].join("\r\n")}`;
+}
+
 export function getEmitenColorFromHoldings(ticker, holdings = []) {
   const idx = Array.isArray(holdings) ? holdings.findIndex((h) => h.ticker === ticker) : -1;
   if (idx >= 0) return EMITEN_PALETTE[idx % EMITEN_PALETTE.length];

@@ -35,7 +35,7 @@ export function createMutationsUI(ctx) {
     if (navEl) navEl.textContent = formatNum(nav, 4);
     if (deltaEl) {
       deltaEl.textContent = `${signedDelta >= 0 ? "+" : ""}${formatNum(signedDelta, 4)} unit`;
-      deltaEl.className = `font-mono ${signedDelta >= 0 ? "text-emerald-500" : "text-rose-500"}`;
+      deltaEl.className = `font-sans tabular-nums ${signedDelta >= 0 ? "text-emerald-500" : "text-rose-500"}`;
     }
     if (afterEl) afterEl.textContent = `${formatNum(afterUnits, 4)} unit`;
   }
@@ -63,6 +63,8 @@ export function createMutationsUI(ctx) {
 
   function syncAnnualTopUpForYear(state, yr) {
     if (!yr || yr < 2000) return;
+    const activeYr = Number(state.meta?.activeYear) || 0;
+    if (activeYr && yr !== activeYr) return;
     ctx.ensureYearStructure(yr);
     const ann = state.annualHistory.find((a) => Number(a.year) === yr);
     if (!ann) return;

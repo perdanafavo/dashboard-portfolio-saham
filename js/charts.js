@@ -125,7 +125,7 @@ export function renderBenchmarkBars({ state }, m) {
   const maxAbs = Math.max(5, ...items.map((i) => Math.abs(i.val)));
 
   const axisHeaderHTML = `
-    <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 pb-1 border-b border-slate-100 dark:border-slate-800/70">
+    <div class="flex items-center justify-between text-[10px] font-sans tabular-nums text-slate-400 pb-1 border-b border-slate-100 dark:border-slate-800/70">
       <span>&larr; Negatif (-)</span>
       <span class="font-bold text-slate-500 dark:text-slate-400">0,00%</span>
       <span>Positif (+) &rarr;</span>
@@ -146,7 +146,7 @@ export function renderBenchmarkBars({ state }, m) {
 
       const alphaBadgeHTML =
         item.alphaVsPorto !== null
-          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ${
+          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-sans tabular-nums font-semibold ${
               item.alphaVsPorto >= 0
                 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                 : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
@@ -160,7 +160,7 @@ export function renderBenchmarkBars({ state }, m) {
               <span>${item.label}</span>
               ${alphaBadgeHTML}
             </div>
-            <span class="font-mono font-bold ${colorClass(item.val)} shrink-0">${formatPct(item.val)}</span>
+            <span class="font-sans tabular-nums font-bold ${colorClass(item.val)} shrink-0">${formatPct(item.val)}</span>
           </div>
           <div class="h-3 w-full rounded-full bg-slate-100 dark:bg-slate-800 relative overflow-hidden flex items-center">
             <div class="absolute left-1/2 -translate-x-1/2 w-0.5 h-full bg-slate-400/80 dark:bg-slate-500 z-10"></div>

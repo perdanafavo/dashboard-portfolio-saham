@@ -2,7 +2,8 @@ import { computeMetrics as computeMetricsEngine } from "./nav-engine.js";
 import {
   getInitialTemplateData,
   mergeWithDefaults,
-  ensureYearStructureForState
+  ensureYearStructureForState,
+  upsertDailyNavSnapshot
 } from "./state.js";
 import {
   getEmitenColorFromHoldings,
@@ -17,7 +18,8 @@ import {
   recordBackupTimestamp,
   getBackupReminderStatus,
   encryptBackupPayload,
-  decryptBackupPayload
+  decryptBackupPayload,
+  buildCSV
 } from "./storage.js";
 import {
   formatUnixMarketDateWIB,
@@ -114,8 +116,22 @@ function showToast(message, type = "success") {
   }, 3200);
 }
 
+function recordDailyNavSnapshot() {
+  const m = computeMetrics();
+  if (!(m.currentNav > 0)) return false;
+  return upsertDailyNavSnapshot(state, {
+    date: getTodayISO(),
+    nav: m.currentNav,
+    units: m.totalUnits,
+    valuation: m.totalValuation,
+    ihsg: state.benchmark?.ihsgEnd,
+    lq45: state.benchmark?.lq45End
+  });
+}
+
 function commitStateChange(toastMsg = null) {
   invalidateRenderCache();
+  recordDailyNavSnapshot();
   saveToLocalStorage();
   saveToCloudIfAvailable();
   window.renderAll({ force: false });
@@ -412,8 +428,8 @@ function updateBackupReminderUI() {
   }
 }
 
-function triggerDownloadBlob(contentStr, filename) {
-  const blob = new Blob([contentStr], { type: "application/json;charset=utf-8" });
+function triggerDownloadBlob(contentStr, filename, mimeType = "application/json;charset=utf-8") {
+  const blob = new Blob([contentStr], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -423,6 +439,48 @@ function triggerDownloadBlob(contentStr, filename) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+window.exportTableCSV = function (kind) {
+  const dateTag = getTodayISO();
+  const m = computeMetrics();
+  let csv = "";
+  let filename = `portfolio-${kind}-${dateTag}.csv`;
+  if (kind === "holdings") {
+    const headers = ["Ticker", "Nama", "Lembar", "Lot", "Avg Price", "Harga Terkini", "Modal", "Valuasi", "Unrealized P/L", "Bobot (%)"];
+    const rows = state.holdings.map((h) => {
+      const shares = Number(h.shares) || 0;
+      const avg = Number(h.avgPrice) || 0;
+      const cur = Number(h.currentPrice) || 0;
+      const cost = shares * avg;
+      const val = shares * cur;
+      const weight = m.totalValuation > 0 ? (val / m.totalValuation) * 100 : 0;
+      return [h.ticker, h.name || "", shares, Number((shares / 100).toFixed(2)), Number(avg.toFixed(2)), cur, Math.round(cost), Math.round(val), Math.round(val - cost), Number(weight.toFixed(2))];
+    });
+    rows.push(["KAS", "Saldo Kas (RDN)", "", "", "", "", Math.round(m.cashBalance), Math.round(m.cashBalance), 0, m.totalValuation > 0 ? Number(((m.cashBalance / m.totalValuation) * 100).toFixed(2)) : 0]);
+    csv = buildCSV(headers, rows);
+    filename = `portfolio-holdings-${dateTag}.csv`;
+  } else if (kind === "dividends") {
+    const headers = ["Tanggal", "Emiten", "Nominal Bersih", "Keterangan"];
+    const rows = state.dividends.map((d) => [d.date, d.ticker, Number(d.amount) || 0, d.note || ""]);
+    csv = buildCSV(headers, rows);
+    filename = `portfolio-dividends-${dateTag}.csv`;
+  } else if (kind === "mutations") {
+    const headers = ["Tanggal", "Tipe", "Nominal", "NAV Eksekusi", "Delta Unit", "Keterangan"];
+    const rows = state.mutations.map((mut) => [mut.date, mut.type, Number(mut.amount) || 0, Number(mut.navAtTime) || 0, Number(mut.unitsDelta) || 0, mut.note || ""]);
+    csv = buildCSV(headers, rows);
+    filename = `portfolio-mutations-${dateTag}.csv`;
+  } else if (kind === "journal") {
+    const headers = ["Tanggal", "Emiten", "Lembar", "Avg Cost", "Harga Jual", "Net Proceeds", "Realized P/L", "Return (%)", "Catatan"];
+    const rows = state.journal.map((j) => [j.date, j.ticker, Number(j.shares) || 0, Number(j.avgCost) || 0, Number(j.sellPrice) || 0, Number(j.netProceeds) || 0, Number(j.realizedPL) || 0, Number(j.realizedPLPct) || 0, j.note || ""]);
+    csv = buildCSV(headers, rows);
+    filename = `portfolio-journal-${dateTag}.csv`;
+  } else {
+    showToast("Jenis export CSV tidak dikenali.", "error");
+    return;
+  }
+  triggerDownloadBlob(csv, filename, "text/csv;charset=utf-8;");
+  showToast(`Export CSV ${kind} berhasil diunduh`);
+};
 
 window.exportJSON = function () {
   try {
@@ -861,6 +919,7 @@ function initApp() {
   initLiveNumberInputs();
   updateBackupReminderUI();
   renderIconsIn(document.body);
+  if (recordDailyNavSnapshot()) saveToLocalStorage();
   window.renderAll({ force: false });
   scheduleDailyMarketCloseSync();
   initCloudStorage();

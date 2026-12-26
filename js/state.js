@@ -217,6 +217,7 @@ export function getInitialTemplateData() {
       { id: "m-10", date: "2026-10-15", type: "TOPUP", amount: 2500000, navAtTime: 1129.762013, unitsDelta: 2212.855425, note: "Top Up Oktober 2026" }
     ],
     mutationsHistoryByYear: {},
+    navHistory: [],
     dividends: [],
     dividendSchedules: JSON.parse(JSON.stringify(DIVIDEND_PRESETS)),
     journal: [],
@@ -393,6 +394,27 @@ export function mergeWithDefaults(raw, fallbackDate = getDefaultTodayWIB()) {
     }
   }
 
+  const navHistoryMap = new Map();
+  if (Array.isArray(source.navHistory)) {
+    for (const snap of source.navHistory) {
+      if (!snap || typeof snap !== "object") continue;
+      const dateStr = String(snap.date || "").slice(0, 10);
+      const nav = Number(snap.nav);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || !Number.isFinite(nav) || nav <= 0) continue;
+      navHistoryMap.set(dateStr, {
+        date: dateStr,
+        nav: Number(nav.toFixed(4)),
+        units: Math.max(0, Number(snap.units) || 0),
+        valuation: Math.max(0, Number(snap.valuation) || 0),
+        ihsg: Number.isFinite(Number(snap.ihsg)) && Number(snap.ihsg) > 0 ? Number(snap.ihsg) : null,
+        lq45: Number.isFinite(Number(snap.lq45)) && Number(snap.lq45) > 0 ? Number(snap.lq45) : null
+      });
+    }
+  }
+  const navHistory = Array.from(navHistoryMap.values())
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-1825);
+
   const dividends = (Array.isArray(source.dividends) ? source.dividends : def.dividends)
     .filter((d) => d && typeof d === "object")
     .map((d, idx) => ({
@@ -512,6 +534,7 @@ export function mergeWithDefaults(raw, fallbackDate = getDefaultTodayWIB()) {
     holdings: sanitizedHoldings,
     mutations,
     mutationsHistoryByYear,
+    navHistory,
     dividends,
     dividendSchedules,
     journal,
@@ -520,6 +543,33 @@ export function mergeWithDefaults(raw, fallbackDate = getDefaultTodayWIB()) {
     annualHistory,
     marketSync: { ...def.marketSync, ...(source.marketSync && typeof source.marketSync === "object" ? source.marketSync : {}) }
   };
+}
+
+export function upsertDailyNavSnapshot(portfolioState, snapshot, maxDays = 1825) {
+  if (!portfolioState || !snapshot) return false;
+  const dateStr = String(snapshot.date || "").slice(0, 10);
+  const nav = Number(snapshot.nav);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || !Number.isFinite(nav) || nav <= 0) return false;
+  if (!Array.isArray(portfolioState.navHistory)) portfolioState.navHistory = [];
+  const entry = {
+    date: dateStr,
+    nav: Number(nav.toFixed(4)),
+    units: Math.max(0, Number(snapshot.units) || 0),
+    valuation: Math.max(0, Number(snapshot.valuation) || 0),
+    ihsg: Number.isFinite(Number(snapshot.ihsg)) && Number(snapshot.ihsg) > 0 ? Number(snapshot.ihsg) : null,
+    lq45: Number.isFinite(Number(snapshot.lq45)) && Number(snapshot.lq45) > 0 ? Number(snapshot.lq45) : null
+  };
+  const idx = portfolioState.navHistory.findIndex((item) => item && item.date === dateStr);
+  if (idx >= 0) {
+    portfolioState.navHistory[idx] = entry;
+  } else {
+    portfolioState.navHistory.push(entry);
+    portfolioState.navHistory.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    if (portfolioState.navHistory.length > maxDays) {
+      portfolioState.navHistory.splice(0, portfolioState.navHistory.length - maxDays);
+    }
+  }
+  return true;
 }
 
 export function ensureYearStructureForState(portfolioState, year) {

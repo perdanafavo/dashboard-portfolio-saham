@@ -5,11 +5,12 @@ import {
   computeAllTimeMetrics,
   computeRebalancePlan
 } from "../js/nav-engine.js";
-import { getInitialTemplateData, mergeWithDefaults } from "../js/state.js";
+import { getInitialTemplateData, mergeWithDefaults, upsertDailyNavSnapshot } from "../js/state.js";
 import {
   parseIDNumber,
   formatIDInputValue,
-  formatLiveIDString
+  formatLiveIDString,
+  buildCSV
 } from "../js/storage.js";
 import { isPlausiblePrice } from "../js/market.js";
 
@@ -335,6 +336,60 @@ describe("Seam 7: Hardening (mutationsHistoryByYear & isPlausiblePrice)", () => 
     assertEqual(isPlausiblePrice(0, 3000), false, "zero candidate rejected");
     assertEqual(isPlausiblePrice(NaN, 3000), false, "NaN candidate rejected");
     assertEqual(isPlausiblePrice(-100, 3000), false, "negative candidate rejected");
+  });
+});
+
+// =========================================================================
+// SEAM 8: Daily navHistory Snapshot & Safe CSV Export (UTF-8 BOM)
+// =========================================================================
+describe("Seam 8: Daily navHistory & buildCSV", () => {
+  test("mergeWithDefaults keeps navHistory backward-compatible, sorted, and sanitized", () => {
+    const legacy = mergeWithDefaults({ meta: { activeYear: 2026 }, holdings: [], mutations: [] });
+    assertEqual(Array.isArray(legacy.navHistory), true, "legacy defaults to array");
+    assertEqual(legacy.navHistory.length, 0, "legacy empty");
+
+    const merged = mergeWithDefaults({
+      meta: { activeYear: 2026 },
+      holdings: [],
+      mutations: [],
+      navHistory: [
+        { date: "2026-12-26", nav: 1131.78374, units: 222450, valuation: 251765273, ihsg: 5181.14, lq45: 538.43 },
+        { date: "2026-12-25", nav: 1120.5, units: 222450, valuation: 249000000 },
+        { date: "2026-12-26", nav: 1132.12349, units: 222450, valuation: 251840000 },
+        { date: "bad-date", nav: 1000 },
+        { date: "2026-12-24", nav: 0 }
+      ]
+    });
+    assertEqual(merged.navHistory.length, 2, "invalid & duplicate entries cleaned");
+    assertEqual(merged.navHistory[0].date, "2026-12-25", "sorted ascending");
+    assertEqual(merged.navHistory[1].nav, 1132.1235, "last entry for same date wins & rounded to 4 dec");
+  });
+
+  test("upsertDailyNavSnapshot inserts, updates same day, and rejects invalid input", () => {
+    const st = { navHistory: [] };
+    assertEqual(upsertDailyNavSnapshot(st, { date: "2026-12-26", nav: 1100.12345, units: 100, valuation: 110012 }), true);
+    assertEqual(upsertDailyNavSnapshot(st, { date: "2026-12-26", nav: 1110.5, units: 100, valuation: 111050 }), true);
+    assertEqual(st.navHistory.length, 1, "same day updates in place");
+    assertEqual(st.navHistory[0].nav, 1110.5, "updated nav value");
+    assertEqual(upsertDailyNavSnapshot(st, { date: "2026-12-27", nav: 0 }), false, "zero nav rejected");
+    assertEqual(upsertDailyNavSnapshot(st, { date: "nope", nav: 1200 }), false, "invalid date rejected");
+    assertEqual(st.navHistory.length, 1, "rejected snapshots not added");
+  });
+
+  test("buildCSV prepends UTF-8 BOM, escapes RFC 4180, and guards formula injection", () => {
+    const csv = buildCSV(
+      ["Emiten", "Nilai", "Catatan"],
+      [
+        ["BBRI", -50000, 'Dividen, "Final"'],
+        ["=CMD|' /C calc'!A0", "+1+1", "-risk text"]
+      ]
+    );
+    assertEqual(csv.startsWith("\uFEFF"), true, "starts with UTF-8 BOM");
+    assertEqual(csv.includes('"-50000"') || csv.includes(",-50000,"), true, "numeric negative preserved");
+    assertEqual(csv.includes('"Dividen, ""Final"""'), true, "quotes & comma escaped");
+    assertEqual(csv.includes("'=CMD"), true, "= formula neutralized");
+    assertEqual(csv.includes("'+1+1"), true, "+ formula neutralized");
+    assertEqual(csv.includes("'-risk text"), true, "- non-numeric text neutralized");
   });
 });
 
