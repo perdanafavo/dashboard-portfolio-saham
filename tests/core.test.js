@@ -3,7 +3,8 @@ import {
   calculateIPOTBuyFee,
   calculateIPOTSellFee,
   computeAllTimeMetrics,
-  computeRebalancePlan
+  computeRebalancePlan,
+  computeStockSplit
 } from "../js/nav-engine.js";
 import { getInitialTemplateData, mergeWithDefaults, upsertDailyNavSnapshot, mergeDividendPayouts, resolveRolloverMonthIndex } from "../js/state.js";
 import {
@@ -436,6 +437,48 @@ describe("Seam 10: resolveRolloverMonthIndex", () => {
   test("keeps current month when executed within same year", () => {
     assertEqual(resolveRolloverMonthIndex(2026, 2026, 11), 11, "Dec 2026 -> Dec (11)");
     assertEqual(resolveRolloverMonthIndex(2026, 2026, 5), 5, "Jun 2026 -> Jun (5)");
+  });
+});
+
+// =========================================================================
+// SEAM 11: Corporate Action Helper (Stock Split / Reverse Split)
+// =========================================================================
+describe("Seam 11: computeStockSplit", () => {
+  test("1:5 stock split preserves modal, valuation, and annual dividend Rupiah", () => {
+    const res = computeStockSplit(
+      { shares: 2000, avgPrice: 5000, currentPrice: 6000 },
+      1,
+      5,
+      [{ month: 3, dps: 250 }, { month: 11, dps: 50 }]
+    );
+    assertEqual(res.newShares, 10000, "shares x5");
+    assertEqual(res.newAvgPrice, 1000, "avgPrice /5");
+    assertEqual(res.newCurrentPrice, 1200, "currentPrice /5");
+    assertEqual(res.newCost, res.oldCost, "total modal unchanged");
+    assertEqual(res.newValuation, res.oldValuation, "total valuation unchanged");
+    assertEqual(res.hasFractionalShares, false, "no fractional rounding");
+    assertEqual(res.newPayouts[0].dps, 50, "final DPS /5");
+    assertEqual(res.newPayouts[1].dps, 10, "interim DPS /5");
+  });
+
+  test("5:1 reverse split flags fractional shares and preserves modal", () => {
+    const res = computeStockSplit(
+      { shares: 103, avgPrice: 100, currentPrice: 120 },
+      5,
+      1,
+      []
+    );
+    assertEqual(res.hasFractionalShares, true, "103/5 = 20.6 flagged");
+    assertEqual(res.newShares, 21, "rounded to 21 shares");
+    assertEqual(Math.round(res.newCost), Math.round(res.oldCost), "total modal preserved after rounding");
+    assertEqual(res.newCurrentPrice, 600, "currentPrice x5");
+    assertEqual(res.valuationDiff, 21 * 600 - 103 * 120, "valuationDiff accurately reported");
+  });
+
+  test("rejects invalid ratios or zero shares", () => {
+    assertEqual(computeStockSplit({ shares: 100, avgPrice: 1000, currentPrice: 1000 }, 0, 5), null, "oldRatio 0");
+    assertEqual(computeStockSplit({ shares: 100, avgPrice: 1000, currentPrice: 1000 }, 1, -2), null, "negative newRatio");
+    assertEqual(computeStockSplit({ shares: 0, avgPrice: 1000, currentPrice: 1000 }, 1, 5), null, "zero shares");
   });
 });
 

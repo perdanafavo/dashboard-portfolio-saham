@@ -350,3 +350,57 @@ export function computeRebalancePlan(holdings, metrics) {
     totalValuation
   };
 }
+
+/**
+ * Compute post-split holding & dividend schedule values for Stock Split (e.g. 1:5)
+ * or Reverse Split (e.g. 5:1) without altering total modal, valuation, units, or NAV.
+ * @param {object} holding
+ * @param {number} oldRatio
+ * @param {number} newRatio
+ * @param {Array<{month:number, dps:number}>} [payouts=[]]
+ */
+export function computeStockSplit(holding, oldRatio, newRatio, payouts = []) {
+  const o = safeFinite(oldRatio, 0);
+  const n = safeFinite(newRatio, 0);
+  if (!holding || typeof holding !== "object" || o <= 0 || n <= 0) return null;
+  const multiplier = n / o;
+  if (!Number.isFinite(multiplier) || multiplier <= 0) return null;
+
+  const oldShares = Math.max(0, safeFinite(holding.shares, 0));
+  const oldAvgPrice = Math.max(0, safeFinite(holding.avgPrice, 0));
+  const oldCurrentPrice = Math.max(0, safeFinite(holding.currentPrice, 0));
+  if (oldShares <= 0) return null;
+
+  const oldCost = oldShares * oldAvgPrice;
+  const oldValuation = oldShares * oldCurrentPrice;
+  const rawNewShares = oldShares * multiplier;
+  const newShares = Math.round(rawNewShares);
+  const hasFractionalShares = Math.abs(rawNewShares - newShares) > 1e-6;
+  if (newShares <= 0) return null;
+  const newAvgPrice = Number((hasFractionalShares ? oldCost / newShares : oldAvgPrice / multiplier).toFixed(4));
+  const newCurrentPrice = Math.max(1, Math.round(oldCurrentPrice / multiplier));
+  const newCost = newShares * newAvgPrice;
+  const newValuation = newShares * newCurrentPrice;
+  const newPayouts = (Array.isArray(payouts) ? payouts : []).map((p) => ({
+    month: Math.max(0, Math.min(11, Math.round(Number(p.month) || 0))),
+    dps: Number((Math.max(0, safeFinite(p.dps, 0)) / multiplier).toFixed(4))
+  }));
+
+  return {
+    multiplier,
+    oldShares,
+    newShares,
+    hasFractionalShares,
+    oldAvgPrice,
+    newAvgPrice,
+    oldCurrentPrice,
+    newCurrentPrice,
+    oldCost,
+    newCost,
+    costDiff: newCost - oldCost,
+    oldValuation,
+    newValuation,
+    valuationDiff: newValuation - oldValuation,
+    newPayouts
+  };
+}

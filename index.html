@@ -2025,6 +2025,30 @@
           <button type="button" data-onclick="closeModal('modal-edit-holding')" class="modal-btn-secondary">Batal</button>
           <button type="submit" class="modal-btn-primary">Simpan Perubahan</button>
         </div>
+
+        <details id="edit-holding-split-details" class="pt-3 border-t border-slate-200/70 dark:border-white/[0.07]">
+          <summary class="text-xs font-semibold text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] select-none">
+            Corporate Action: Stock Split / Reverse Split
+          </summary>
+          <div class="modal-preview-box mt-2.5 space-y-2.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="split-ratio-old" class="modal-label">Rasio Lama</label>
+                <input type="number" id="split-ratio-old" min="1" step="1" value="1" data-oninput="updateStockSplitPreview()" class="modal-input" />
+              </div>
+              <div>
+                <label for="split-ratio-new" class="modal-label">Rasio Baru</label>
+                <input type="number" id="split-ratio-new" min="1" step="1" value="5" data-oninput="updateStockSplitPreview()" class="modal-input" />
+              </div>
+            </div>
+            <p id="split-preview-text" class="text-[11px] font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8]">
+              Contoh: 1 : 5 (Stock Split) atau 5 : 1 (Reverse Split). Modal, unit, dan NAV tidak berubah.
+            </p>
+            <button type="button" id="btn-apply-stock-split" data-onclick="applyStockSplit()" class="modal-btn-secondary w-full">
+              Terapkan Stock Split / Reverse Split
+            </button>
+          </div>
+        </details>
       </form>
     </div>
   </div>

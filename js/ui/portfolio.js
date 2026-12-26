@@ -1,4 +1,4 @@
-import { calculateIPOTBuyFee, calculateIPOTSellFee, computeRebalancePlan } from "../nav-engine.js";
+import { calculateIPOTBuyFee, calculateIPOTSellFee, computeRebalancePlan, computeStockSplit } from "../nav-engine.js";
 import {
   formatNum,
   formatIDR,
@@ -386,8 +386,15 @@ export function createPortfolioUI(ctx) {
     setNumInput("edit-holding-current", h.currentPrice);
     setNumInput("edit-holding-target-weight", Number(h.targetWeight) || 0);
     document.getElementById("edit-holding-adjust-cash").checked = false;
+    const splitOld = document.getElementById("split-ratio-old");
+    const splitNew = document.getElementById("split-ratio-new");
+    const splitDetails = document.getElementById("edit-holding-split-details");
+    if (splitOld) splitOld.value = "1";
+    if (splitNew) splitNew.value = "5";
+    if (splitDetails) splitDetails.open = false;
 
     window.updateEditHoldingPreview();
+    window.updateStockSplitPreview();
     openModal("modal-edit-holding");
   };
 
@@ -488,6 +495,81 @@ export function createPortfolioUI(ctx) {
 
     closeModal("modal-edit-holding");
     commitStateChange(`Data emiten ${ticker} berhasil diperbarui`);
+  };
+
+  window.updateStockSplitPreview = function () {
+    const state = getState();
+    const id = document.getElementById("edit-holding-id")?.value;
+    const h = state.holdings.find((item) => item.id === id);
+    const outEl = document.getElementById("split-preview-text");
+    const btnEl = document.getElementById("btn-apply-stock-split");
+    if (!h || !outEl) return;
+
+    const oldR = Number(document.getElementById("split-ratio-old")?.value) || 0;
+    const newR = Number(document.getElementById("split-ratio-new")?.value) || 0;
+    const payouts = state.dividendSchedules?.[h.ticker]?.payouts || [];
+    const res = computeStockSplit(h, oldR, newR, payouts);
+
+    if (!res || oldR === newR) {
+      outEl.textContent = "Masukkan rasio berbeda (misal 1 : 5 untuk Stock Split, atau 5 : 1 untuk Reverse Split).";
+      if (btnEl) btnEl.disabled = true;
+      return;
+    }
+
+    const kind = res.multiplier > 1 ? "Stock Split" : "Reverse Split";
+    const notes = [];
+    if (res.hasFractionalShares) notes.push("lembar dibulatkan, modal tetap presisi");
+    if (Math.abs(res.valuationDiff) >= 1) notes.push(`selisih pembulatan valuasi ${formatSignedIDR(res.valuationDiff)}`);
+    const noteText = notes.length > 0 ? ` (${notes.join("; ")})` : "";
+    outEl.textContent = `${kind} ${oldR}:${newR} -> ${res.newShares.toLocaleString("id-ID")} lbr, Avg Rp ${formatNum(res.newAvgPrice, 2)}, Harga Rp ${res.newCurrentPrice.toLocaleString("id-ID")}${noteText}`;
+    if (btnEl) btnEl.disabled = false;
+  };
+
+  window.applyStockSplit = function () {
+    const state = getState();
+    const id = document.getElementById("edit-holding-id")?.value;
+    const h = state.holdings.find((item) => item.id === id);
+    if (!h) return;
+
+    const oldR = Number(document.getElementById("split-ratio-old")?.value) || 0;
+    const newR = Number(document.getElementById("split-ratio-new")?.value) || 0;
+    const sched = state.dividendSchedules?.[h.ticker];
+    const res = computeStockSplit(h, oldR, newR, sched?.payouts || []);
+    if (!res || oldR === newR) {
+      showToast("Rasio stock split / reverse split tidak valid.", "error");
+      return;
+    }
+
+    const kind = res.multiplier > 1 ? "Stock Split" : "Reverse Split";
+    const ticker = h.ticker;
+    const roundNote = Math.abs(res.valuationDiff) >= 1
+      ? ` Catatan: selisih pembulatan harga/valuasi ${formatSignedIDR(res.valuationDiff)}.`
+      : " Total modal, valuasi, dan NAV tetap sama.";
+    const summaryMsg = `${kind} ${ticker} rasio ${oldR}:${newR}: ${res.oldShares.toLocaleString("id-ID")} -> ${res.newShares.toLocaleString("id-ID")} lbr, Avg Rp ${formatNum(res.newAvgPrice, 2)}, Harga Rp ${res.newCurrentPrice.toLocaleString("id-ID")}.${roundNote} Perubahan lain di form atas yang belum disimpan tidak ikut tersimpan.`;
+
+    askConfirm(`Terapkan ${kind} ${ticker}?`, summaryMsg, () => {
+      const curState = getState();
+      const target = curState.holdings.find((item) => item.id === id);
+      if (!target) return;
+      const curSched = curState.dividendSchedules?.[target.ticker];
+      const latestRes = computeStockSplit(target, oldR, newR, curSched?.payouts || []);
+      if (!latestRes) return;
+
+      target.shares = latestRes.newShares;
+      target.avgPrice = latestRes.newAvgPrice;
+      target.currentPrice = latestRes.newCurrentPrice;
+      target.priceSource = "MANUAL";
+      target.priceUpdatedDateWIB = getTodayISO();
+      if (curSched && Array.isArray(curSched.payouts) && curSched.payouts.length > 0) {
+        curState.dividendSchedules[target.ticker] = { payouts: latestRes.newPayouts };
+      }
+
+      closeModal("modal-edit-holding");
+      const toastMsg = Math.abs(latestRes.valuationDiff) >= 1
+        ? `${kind} ${target.ticker} (${oldR}:${newR}) diterapkan (pembulatan valuasi ${formatSignedIDR(latestRes.valuationDiff)}).`
+        : `${kind} ${target.ticker} (${oldR}:${newR}) diterapkan. Modal & NAV tetap sama.`;
+      commitStateChange(toastMsg);
+    });
   };
 
   window.deleteHolding = function (holdingId) {
