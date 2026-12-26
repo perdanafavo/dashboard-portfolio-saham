@@ -1,4 +1,4 @@
-import { MONTH_NAMES_ID, MONTH_SHORT_ID } from "../state.js";
+import { MONTH_NAMES_ID, MONTH_SHORT_ID, mergeDividendPayouts } from "../state.js";
 import {
   formatNum,
   formatIDR,
@@ -6,6 +6,8 @@ import {
   escapeHTML,
   getJakartaTimeInfo,
   getTodayISO,
+  parseIDNumber,
+  syncNumInputs,
   getNumInput,
   setNumInput
 } from "../storage.js";
@@ -145,22 +147,96 @@ export function createDividendsUI(ctx) {
     );
   };
 
+  const MAX_PAYOUT_ROWS = 12;
+
+  function readScheduleRowsFromDOM() {
+    const listEl = document.getElementById("sched-payouts-list");
+    if (!listEl) return [];
+    return Array.from(listEl.querySelectorAll("[data-sched-row]")).map((row) => {
+      const mSel = row.querySelector("[data-sched-month]");
+      const dInp = row.querySelector("[data-sched-dps]");
+      const month = Math.max(0, Math.min(11, Number(mSel?.value) || 0));
+      const dps = Math.max(0, parseIDNumber(dInp?.value ?? "0", "dec"));
+      return { month, dps };
+    });
+  }
+
+  function renderScheduleRows(payouts) {
+    const listEl = document.getElementById("sched-payouts-list");
+    if (!listEl) return;
+    const rows = Array.isArray(payouts) && payouts.length > 0 ? payouts.slice(0, MAX_PAYOUT_ROWS) : [{ month: 3, dps: 0 }];
+    listEl.innerHTML = rows
+      .map((p, idx) => {
+        const isFirst = idx === 0;
+        const label = isFirst ? `Pembayaran ${idx + 1} (Final / Utama)` : `Pembayaran ${idx + 1} (Interim ${idx})`;
+        const titleCls = isFirst ? "text-[#10B981]" : "text-sky-600 dark:text-sky-400";
+        const selMo = Math.max(0, Math.min(11, Number(p.month) || 0));
+        const optionsHTML = MONTH_NAMES_ID.map(
+          (mName, mIdx) => `<option value="${mIdx}"${mIdx === selMo ? " selected" : ""}>${mName}</option>`
+        ).join("");
+        const dpsVal = Number(p.dps) > 0 ? formatNum(Number(p.dps), 2) : "0";
+        const removeBtn =
+          rows.length > 1
+            ? `<button type="button" data-onclick="removeDividendScheduleRow(${idx})" aria-label="Hapus pembayaran ${idx + 1}" title="Hapus baris" class="px-2 py-1 rounded-md text-xs font-bold text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors">&times;</button>`
+            : "";
+        return `
+          <div data-sched-row="${idx}" class="modal-preview-box space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold ${titleCls}">${label}</div>
+              ${removeBtn}
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="modal-label">Bulan Cair</label>
+                <select data-sched-month="1" data-onchange="updateSchedulePreview()" class="modal-select">${optionsHTML}</select>
+              </div>
+              <div>
+                <label class="modal-label">DPS (Rp / Lembar)</label>
+                <input type="text" inputmode="decimal" data-sched-dps="1" data-num-input="dec" data-num-decimals="2" value="${dpsVal}" data-oninput="updateSchedulePreview()" class="modal-input" />
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+    const addBtn = document.getElementById("sched-add-row-btn");
+    if (addBtn) addBtn.disabled = rows.length >= MAX_PAYOUT_ROWS;
+    syncNumInputs(listEl);
+  }
+
+  window.addDividendScheduleRow = function () {
+    const current = readScheduleRowsFromDOM();
+    if (current.length >= MAX_PAYOUT_ROWS) return;
+    const usedMonths = new Set(current.map((r) => r.month));
+    const defaultOrder = [11, 7, 8, 5, 2, 0, 1, 3, 4, 6, 9, 10];
+    const nextMonth = defaultOrder.find((m) => !usedMonths.has(m)) ?? 11;
+    current.push({ month: nextMonth, dps: 0 });
+    renderScheduleRows(current);
+    window.updateSchedulePreview();
+  };
+
+  window.removeDividendScheduleRow = function (idx) {
+    const current = readScheduleRowsFromDOM();
+    if (current.length <= 1) return;
+    current.splice(idx, 1);
+    renderScheduleRows(current);
+    window.updateSchedulePreview();
+  };
+
   window.openDividendScheduleModal = function (ticker) {
     const state = getState();
     const t = ticker.toUpperCase().trim();
     const h = state.holdings.find((item) => item.ticker === t);
     const sched = state.dividendSchedules[t] || { payouts: [] };
-    const p1 = sched.payouts?.[0] || { month: 3, dps: 0 };
-    const p2 = sched.payouts?.[1] || { month: 11, dps: 0 };
+    const existing = Array.isArray(sched.payouts) && sched.payouts.length > 0
+      ? sched.payouts.map((p) => ({ month: p.month ?? 3, dps: Number(p.dps) || 0 }))
+      : [{ month: 3, dps: 0 }];
 
     document.getElementById("sched-ticker-input").value = t;
     document.getElementById("sched-ticker-label").textContent = t;
     document.getElementById("sched-owned-shares").textContent = h ? `${Number(h.shares).toLocaleString("id-ID")} lembar` : "0 lembar";
     document.getElementById("sched-owned-avg").textContent = h ? `Rp ${formatNum(h.avgPrice, 2)}` : "Rp 0";
-    document.getElementById("sched-month-1").value = String(p1.month ?? 3);
-    setNumInput("sched-dps-1", p1.dps || 0);
-    document.getElementById("sched-month-2").value = String(p2.month ?? 11);
-    setNumInput("sched-dps-2", p2.dps || 0);
+    renderScheduleRows(existing);
 
     window.updateSchedulePreview();
     openModal("modal-dividend-schedule");
@@ -172,9 +248,7 @@ export function createDividendsUI(ctx) {
     const h = state.holdings.find((item) => item.ticker === t);
     const shares = h ? Number(h.shares) || 0 : 0;
     const cost = h ? shares * (Number(h.avgPrice) || 0) : 0;
-    const dps1 = Math.max(0, getNumInput("sched-dps-1"));
-    const dps2 = Math.max(0, getNumInput("sched-dps-2"));
-    const totalDps = dps1 + dps2;
+    const totalDps = readScheduleRowsFromDOM().reduce((sum, r) => sum + r.dps, 0);
     const annualEst = shares * totalDps;
     const yoc = cost > 0 ? (annualEst / cost) * 100 : 0;
 
@@ -187,26 +261,13 @@ export function createDividendsUI(ctx) {
     e.preventDefault();
     const state = getState();
     const t = document.getElementById("sched-ticker-input").value;
-    const m1 = Number(document.getElementById("sched-month-1").value) || 0;
-    const d1 = Math.max(0, getNumInput("sched-dps-1"));
-    const m2 = Number(document.getElementById("sched-month-2").value) || 0;
-    const d2 = Math.max(0, getNumInput("sched-dps-2"));
-
-    const payouts = [];
-    let mergedSameMonth = false;
-    if (d1 > 0 && d2 > 0 && m1 === m2) {
-      payouts.push({ month: m1, dps: Number((d1 + d2).toFixed(4)) });
-      mergedSameMonth = true;
-    } else {
-      if (d1 > 0) payouts.push({ month: m1, dps: d1 });
-      if (d2 > 0) payouts.push({ month: m2, dps: d2 });
-    }
+    const { payouts, mergedCount } = mergeDividendPayouts(readScheduleRowsFromDOM(), MAX_PAYOUT_ROWS);
     state.dividendSchedules[t] = { payouts };
 
     closeModal("modal-dividend-schedule");
     commitStateChange(
-      mergedSameMonth
-        ? `Jadwal DPS ${t} di bulan yang sama digabung (${MONTH_NAMES_ID[m1]})`
+      mergedCount > 0
+        ? `Jadwal DPS ${t} disimpan (${mergedCount} bulan duplikat digabung)`
         : `Jadwal & estimasi DPS ${t} disimpan`
     );
   };
@@ -226,7 +287,7 @@ export function createDividendsUI(ctx) {
       }
     }
     const stockVal = passedStockVal !== null ? passedStockVal : m.stockValTotal;
-    const baseYield = stockVal > 0 && baseAnnualDiv > 0 ? baseAnnualDiv / stockVal : 0.065;
+    const baseYield = stockVal > 0 && baseAnnualDiv > 0 ? baseAnnualDiv / stockVal : 0;
     const startYear = Number(state.meta.activeYear) || getJakartaTimeInfo().year;
 
     const growthPct = Math.max(0, getNumInput("div-proj-growth")) / 100;
@@ -527,7 +588,12 @@ export function createDividendsUI(ctx) {
           totalDps += dps;
           emitenEst += amt;
           monthlyTotals[mo] += amt;
-          monthlyEmitens[mo].push({ ticker: h.ticker, amount: amt });
+          const existingMo = monthlyEmitens[mo].find((x) => x.ticker === h.ticker);
+          if (existingMo) {
+            existingMo.amount += amt;
+          } else {
+            monthlyEmitens[mo].push({ ticker: h.ticker, amount: amt });
+          }
           scheduleBadges.push(
             `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-sans tabular-nums font-medium border whitespace-nowrap ${pillStyle}">${MONTH_SHORT_ID[mo]} (Rp ${dpsFormatted})</span>`
           );
@@ -549,7 +615,7 @@ export function createDividendsUI(ctx) {
         payoutCount: scheduleBadges.length,
         scheduleHTML:
           scheduleBadges.length > 0
-            ? `<div class="flex flex-col items-start gap-1">${scheduleBadges.join("")}</div>`
+            ? `<div class="flex flex-wrap items-start gap-1">${scheduleBadges.join("")}</div>`
             : `<button type="button" data-onclick="openDividendScheduleModal('${escapeHTML(h.ticker)}')" class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-[#0C1117] text-slate-500 dark:text-[#8E9BA8] hover:text-amber-500 border border-slate-200/70 dark:border-white/[0.07] transition-colors whitespace-nowrap">Belum diatur</button>`,
         annualEst: emitenEst,
         monthlyAvg: emitenEst / 12,

@@ -5,7 +5,7 @@ import {
   computeAllTimeMetrics,
   computeRebalancePlan
 } from "../js/nav-engine.js";
-import { getInitialTemplateData, mergeWithDefaults, upsertDailyNavSnapshot } from "../js/state.js";
+import { getInitialTemplateData, mergeWithDefaults, upsertDailyNavSnapshot, mergeDividendPayouts } from "../js/state.js";
 import {
   parseIDNumber,
   formatIDInputValue,
@@ -390,6 +390,37 @@ describe("Seam 8: Daily navHistory & buildCSV", () => {
     assertEqual(csv.includes("'=CMD"), true, "= formula neutralized");
     assertEqual(csv.includes("'+1+1"), true, "+ formula neutralized");
     assertEqual(csv.includes("'-risk text"), true, "- non-numeric text neutralized");
+  });
+});
+
+// =========================================================================
+// SEAM 9: Dynamic Multi-Interim Dividend Schedule Merging
+// =========================================================================
+describe("Seam 9: mergeDividendPayouts", () => {
+  test("supports 1x Final + 2x Interim, sorts by month, merges duplicates, and drops zero", () => {
+    const res = mergeDividendPayouts([
+      { month: 11, dps: 55 },
+      { month: 2, dps: 281 },
+      { month: 7, dps: 30 },
+      { month: 7, dps: 15.25 },
+      { month: 5, dps: 0 },
+      { month: 4, dps: -10 }
+    ]);
+    assertEqual(res.mergedCount, 1, "one duplicate month merged");
+    assertEqual(res.payouts.length, 3, "three valid unique months remain");
+    assertEqual(res.payouts[0].month, 2, "sorted ascending (Mar)");
+    assertEqual(res.payouts[0].dps, 281, "Mar DPS exact");
+    assertEqual(res.payouts[1].month, 7, "Aug merged month");
+    assertEqual(res.payouts[1].dps, 45.25, "Aug DPS summed");
+    assertEqual(res.payouts[2].month, 11, "Dec DPS");
+    assertEqual(res.payouts[2].dps, 55, "Dec DPS exact");
+  });
+
+  test("caps at 12 rows safely", () => {
+    const res = mergeDividendPayouts(
+      Array.from({ length: 15 }, (_, i) => ({ month: i, dps: 10 }))
+    );
+    assertEqual(res.payouts.length, 12, "capped at 12 unique months");
   });
 });
 

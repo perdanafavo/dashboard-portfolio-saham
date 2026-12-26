@@ -1835,7 +1835,7 @@
     <div class="modal-shell max-w-md">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Atur Proyeksi Dividen: <span id="sched-ticker-label" class="text-[#10B981] font-mono"></span></h3>
+          <h3 class="modal-title">Atur Proyeksi Dividen: <span id="sched-ticker-label" class="text-[#10B981] font-sans"></span></h3>
           <p class="modal-subtitle">Estimasi Dividen per Lembar (DPS) &amp; Bulan Pembayaran</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-dividend-schedule')" aria-label="Tutup modal jadwal dividen" class="modal-close-btn">
@@ -1856,59 +1856,11 @@
           </div>
         </div>
 
-        <div class="modal-preview-box space-y-2.5">
-          <div class="text-xs font-bold text-[#10B981]">Pembayaran 1 (Dividen Final / Utama)</div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="sched-month-1" class="modal-label">Bulan Cair</label>
-              <select id="sched-month-1" data-onchange="updateSchedulePreview()" class="modal-select">
-                <option value="0">Januari</option>
-                <option value="1">Februari</option>
-                <option value="2">Maret</option>
-                <option value="3" selected>April</option>
-                <option value="4">Mei</option>
-                <option value="5">Juni</option>
-                <option value="6">Juli</option>
-                <option value="7">Agustus</option>
-                <option value="8">September</option>
-                <option value="9">Oktober</option>
-                <option value="10">November</option>
-                <option value="11">Desember</option>
-              </select>
-            </div>
-            <div>
-              <label for="sched-dps-1" class="modal-label">DPS (Rp / Lembar)</label>
-              <input type="text" inputmode="decimal" data-num-input="dec" data-num-decimals="2" id="sched-dps-1" value="0" data-oninput="updateSchedulePreview()" class="modal-input" />
-            </div>
-          </div>
-        </div>
+        <div id="sched-payouts-list" class="max-h-72 overflow-y-auto space-y-2.5 pr-1"></div>
 
-        <div class="modal-preview-box space-y-2.5">
-          <div class="text-xs font-bold text-sky-600 dark:text-sky-400">Pembayaran 2 (Dividen Interim — Opsional)</div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="sched-month-2" class="modal-label">Bulan Cair</label>
-              <select id="sched-month-2" data-onchange="updateSchedulePreview()" class="modal-select">
-                <option value="0">Januari</option>
-                <option value="1">Februari</option>
-                <option value="2">Maret</option>
-                <option value="3">April</option>
-                <option value="4">Mei</option>
-                <option value="5">Juni</option>
-                <option value="6">Juli</option>
-                <option value="7">Agustus</option>
-                <option value="8">September</option>
-                <option value="9">Oktober</option>
-                <option value="10">November</option>
-                <option value="11" selected>Desember</option>
-              </select>
-            </div>
-            <div>
-              <label for="sched-dps-2" class="modal-label">DPS Interim (Rp / Lbr)</label>
-              <input type="text" inputmode="decimal" data-num-input="dec" data-num-decimals="2" id="sched-dps-2" value="0" data-oninput="updateSchedulePreview()" class="modal-input" />
-            </div>
-          </div>
-        </div>
+        <button type="button" id="sched-add-row-btn" data-onclick="addDividendScheduleRow()" class="w-full py-2 px-3 rounded-lg text-xs font-semibold border border-slate-200/80 dark:border-white/[0.1] bg-slate-50 dark:bg-[#0C1117] hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] transition-colors">
+          + Tambah Pembayaran
+        </button>
 
         <div class="modal-preview-box space-y-1.5">
           <div class="flex justify-between">

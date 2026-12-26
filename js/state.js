@@ -545,6 +545,28 @@ export function mergeWithDefaults(raw, fallbackDate = getDefaultTodayWIB()) {
   };
 }
 
+export function mergeDividendPayouts(rawPayouts, maxRows = 12) {
+  const byMonth = new Map();
+  let mergedCount = 0;
+  for (const p of Array.isArray(rawPayouts) ? rawPayouts : []) {
+    if (!p || typeof p !== "object") continue;
+    const month = Math.max(0, Math.min(11, Math.round(Number(p.month) || 0)));
+    const dps = Math.max(0, Number(p.dps) || 0);
+    if (!(dps > 0)) continue;
+    if (byMonth.has(month)) {
+      byMonth.set(month, Number((byMonth.get(month) + dps).toFixed(4)));
+      mergedCount++;
+    } else {
+      byMonth.set(month, Number(dps.toFixed(4)));
+    }
+  }
+  const payouts = Array.from(byMonth.entries())
+    .sort((a, b) => a[0] - b[0])
+    .slice(0, maxRows)
+    .map(([month, dps]) => ({ month, dps }));
+  return { payouts, mergedCount };
+}
+
 export function upsertDailyNavSnapshot(portfolioState, snapshot, maxDays = 1825) {
   if (!portfolioState || !snapshot) return false;
   const dateStr = String(snapshot.date || "").slice(0, 10);
