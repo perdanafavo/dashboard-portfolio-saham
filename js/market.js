@@ -229,20 +229,38 @@ export async function fetchMarketQuotes(tickers = [], referencePrices = {}) {
     })
   );
 
-  let ihsgQuote = tvMap.COMPOSITE || (await fetchGoogleFinanceQuote("COMPOSITE:IDX"));
+  const refIhsg = Number(referencePrices?.__IHSG) || 0;
+  let ihsgQuote = tvMap.COMPOSITE || null;
+  if (!ihsgQuote) {
+    const gfIhsg = await fetchGoogleFinanceQuote("COMPOSITE:IDX");
+    if (gfIhsg && isPlausiblePrice(gfIhsg.price, refIhsg, 25)) ihsgQuote = gfIhsg;
+  }
   if (!ihsgQuote) {
     const yIhsg = await fetchYahooChart("^JKSE", "5d", "1d");
-    if (yIhsg?.meta?.regularMarketPrice) {
-      ihsgQuote = { price: Number(yIhsg.meta.regularMarketPrice) };
+    const yPrice = Number(yIhsg?.meta?.regularMarketPrice);
+    if (isPlausiblePrice(yPrice, refIhsg, 25)) {
+      ihsgQuote = { price: yPrice };
     }
   }
+  if (ihsgQuote && !isPlausiblePrice(ihsgQuote.price, refIhsg, 25)) {
+    ihsgQuote = null;
+  }
 
-  let lq45Quote = tvMap.LQ45 || (await fetchGoogleFinanceQuote("LQ45:IDX"));
+  const refLq45 = Number(referencePrices?.__LQ45) || 0;
+  let lq45Quote = tvMap.LQ45 || null;
+  if (!lq45Quote) {
+    const gfLq45 = await fetchGoogleFinanceQuote("LQ45:IDX");
+    if (gfLq45 && isPlausiblePrice(gfLq45.price, refLq45, 25)) lq45Quote = gfLq45;
+  }
   if (!lq45Quote) {
     const yLq45 = await fetchYahooChart("^JKLQ45", "5d", "1d");
-    if (yLq45?.meta?.regularMarketPrice) {
-      lq45Quote = { price: Number(yLq45.meta.regularMarketPrice) };
+    const yPrice = Number(yLq45?.meta?.regularMarketPrice);
+    if (isPlausiblePrice(yPrice, refLq45, 25)) {
+      lq45Quote = { price: yPrice };
     }
+  }
+  if (lq45Quote && !isPlausiblePrice(lq45Quote.price, refLq45, 25)) {
+    lq45Quote = null;
   }
 
   return {

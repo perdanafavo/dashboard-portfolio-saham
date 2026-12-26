@@ -781,6 +781,23 @@ describe("Seam 16: New Delegated Handlers Sync (Sector & NAV Indexed)", () => {
 });
 
 // =========================================================================
+// SEAM 17: Sync Hardening (Index Plausibility, Cross-Year Month Lock, Meta Title)
+// =========================================================================
+describe("Seam 17: Sync Hardening & Meta Title Guard", () => {
+  test("mergeWithDefaults never produces literal 'undefined' for meta.title", () => {
+    const merged = mergeWithDefaults({ holdings: [] });
+    assertTrue(merged.meta.title !== "undefined" && merged.meta.title.length > 0, "valid meta.title");
+  });
+
+  test("isPlausiblePrice enforces ±25% guard for index benchmarks while allowing zero-reference bootstrap", () => {
+    assertEqual(isPlausiblePrice(7200, 7000, 25), true, "normal +2.8% index move allowed");
+    assertEqual(isPlausiblePrice(12000, 7000, 25), false, "anomalous +71% index spike rejected");
+    assertEqual(isPlausiblePrice(7200, 0, 25), true, "zero reference bootstraps cleanly");
+    assertEqual(resolveRolloverMonthIndex(2026, 2027, 0), 11, "cross-year sync locks to Dec (11), never Jan (0)");
+  });
+});
+
+// =========================================================================
 // RUNNER & DOM REPORTER
 // =========================================================================
 const resultsEl = document.getElementById("test-results");

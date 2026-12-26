@@ -5,7 +5,8 @@ import {
   getInitialTemplateData,
   mergeWithDefaults,
   ensureYearStructureForState,
-  upsertDailyNavSnapshot
+  upsertDailyNavSnapshot,
+  resolveRolloverMonthIndex
 } from "./state.js";
 import {
   PRIVACY_MODE_KEY,
@@ -85,7 +86,13 @@ const computeMetrics = () => {
 };
 const getEmitenColor = (ticker) => getEmitenColorFromHoldings(ticker, state.holdings);
 const ensureYearStructure = (year) => ensureYearStructureForState(state, year);
-const saveToLocalStorage = () => saveStateToLocalStorage(state);
+const saveToLocalStorage = () => {
+  const ok = saveStateToLocalStorage(state);
+  if (!ok) {
+    showToast("Gagal menyimpan data ke browser (storage penuh atau mode privat).", "error");
+  }
+  return ok;
+};
 
 const cloudSync = createCloudSyncController({
   getState: () => state,
@@ -241,6 +248,10 @@ window.syncMarketData = async function ({ force = false, silent = false } = {}) 
       const ref = Number(h.currentPrice || h.prevClose || 0);
       if (t && ref > 0) referencePrices[t] = ref;
     }
+    const refIhsg = Number(state.benchmark?.ihsgEnd || state.benchmark?.ihsgStart || 0);
+    const refLq45 = Number(state.benchmark?.lq45End || state.benchmark?.lq45Start || 0);
+    if (refIhsg > 0) referencePrices.__IHSG = refIhsg;
+    if (refLq45 > 0) referencePrices.__LQ45 = refLq45;
     const marketSnapshot = await fetchMarketQuotes(tickers, referencePrices);
     sourceProviderLabel = marketSnapshot.sourceProviderLabel;
 
@@ -291,8 +302,9 @@ window.syncMarketData = async function ({ force = false, silent = false } = {}) 
 
       const activeYr = Number(state.meta.activeYear) || jktNow.year;
       ensureYearStructure(activeYr);
+      invalidateRenderCache();
       const m = computeMetrics();
-      const moIdx = jktNow.monthIndex;
+      const moIdx = resolveRolloverMonthIndex(activeYr, jktNow.year, jktNow.monthIndex);
       const row = state.monthlyHistoryByYear[activeYr]?.[moIdx];
       if (row) {
         row.portfolio = Number(m.ytdReturnPct.toFixed(4));
@@ -306,6 +318,7 @@ window.syncMarketData = async function ({ force = false, silent = false } = {}) 
         ann.lq45 = Number(m.lq45ReturnPct.toFixed(4));
       }
 
+      recordDailyNavSnapshot();
       saveToLocalStorage();
       saveToCloudIfAvailable();
       if (!silent) {

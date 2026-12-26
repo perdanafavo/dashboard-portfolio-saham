@@ -333,7 +333,7 @@ export function mergeWithDefaults(raw, fallbackDate = getDefaultTodayWIB()) {
   const activeYear = Number(rawMeta.activeYear) >= 2000 ? Number(rawMeta.activeYear) : def.meta.activeYear;
 
   const meta = {
-    title: String(rawMeta.title || def.meta.title).slice(0, 120),
+    title: String(rawMeta.title || rawMeta.portfolioName || def.meta.portfolioName || "Portfolio NAV Tracker").slice(0, 120),
     currency: "IDR",
     initialCapital: initCap,
     initialNav: initNav,

@@ -139,8 +139,10 @@ export function loadInitialState() {
 export function saveStateToLocalStorage(portfolioState) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(portfolioState));
+    return true;
   } catch (e) {
     console.warn("Gagal menyimpan ke localStorage:", e);
+    return false;
   }
 }
 

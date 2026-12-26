@@ -444,12 +444,14 @@
             </button>
           </div>
         </div>
-        <div class="px-5 py-2.5 border-b border-slate-200/70 dark:border-white/[0.06] flex flex-wrap items-center gap-1.5">
-          <span class="text-[11px] font-medium text-slate-500 dark:text-[#8E9BA8] mr-1">Filter:</span>
-          <button type="button" data-portfolio-filter="all" aria-pressed="true" data-onclick="setPortfolioFilter('all')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors">Semua</button>
-          <button type="button" data-portfolio-filter="profit" aria-pressed="false" data-onclick="setPortfolioFilter('profit')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">Untung</button>
-          <button type="button" data-portfolio-filter="loss" aria-pressed="false" data-onclick="setPortfolioFilter('loss')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">Rugi</button>
-          <button type="button" data-portfolio-filter="unsynced" aria-pressed="false" data-onclick="setPortfolioFilter('unsynced')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">Perlu Sync</button>
+        <div class="px-5 py-2.5 border-b border-slate-200/70 dark:border-white/[0.06] flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-medium text-slate-500 dark:text-[#8E9BA8]">Filter:</span>
+          <div class="seg-group" role="group" aria-label="Filter status emiten">
+            <button type="button" data-portfolio-filter="all" aria-pressed="true" data-onclick="setPortfolioFilter('all')" class="seg-btn is-active">Semua</button>
+            <button type="button" data-portfolio-filter="profit" aria-pressed="false" data-onclick="setPortfolioFilter('profit')" class="seg-btn">Untung</button>
+            <button type="button" data-portfolio-filter="loss" aria-pressed="false" data-onclick="setPortfolioFilter('loss')" class="seg-btn">Rugi</button>
+            <button type="button" data-portfolio-filter="unsynced" aria-pressed="false" data-onclick="setPortfolioFilter('unsynced')" class="seg-btn">Perlu Sync</button>
+          </div>
         </div>
 
         <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
@@ -551,9 +553,9 @@
         <div class="lg:col-span-5 rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-5">
           <div class="flex items-start justify-between gap-2 mb-0.5">
             <h3 class="text-sm font-bold tracking-tight text-slate-900 dark:text-[#EEF2F6]">Alokasi Aset (Valuasi Saat Ini)</h3>
-            <div class="inline-flex items-center gap-1 shrink-0" role="group" aria-label="Mode tampilan alokasi">
-              <button type="button" data-alloc-mode="emiten" data-onclick="setAllocationViewMode('emiten')" aria-pressed="true" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors">Emiten</button>
-              <button type="button" data-alloc-mode="sector" data-onclick="setAllocationViewMode('sector')" aria-pressed="false" class="px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">Sektor</button>
+            <div class="seg-group shrink-0" role="group" aria-label="Mode tampilan alokasi">
+              <button type="button" data-alloc-mode="emiten" data-onclick="setAllocationViewMode('emiten')" aria-pressed="true" class="seg-btn is-active">Emiten</button>
+              <button type="button" data-alloc-mode="sector" data-onclick="setAllocationViewMode('sector')" aria-pressed="false" class="seg-btn">Sektor</button>
             </div>
           </div>
           <p class="text-xs text-slate-500 dark:text-[#8E9BA8] mb-4">Proporsi saham & kas terhadap total portofolio</p>
@@ -1199,7 +1201,11 @@
       </div>
 
       <!-- All-Time Gain & Multi-Year CAGR Summary Strip -->
-      <div class="analytics-alltime-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-[#8E9BA8]">Ringkasan All-Time (Sejak Awal)</span>
+        </div>
+        <div class="analytics-alltime-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5">
           <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">All-Time Capital Gain (Exc. Dividen)</div>
           <div id="ana-alltime-capgain" class="text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 text-slate-900 dark:text-[#EEF2F6]">Rp 0</div>
@@ -1225,10 +1231,15 @@
           <div id="ana-max-drawdown" class="text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 text-slate-400 dark:text-[#8E9BA8]">—</div>
           <div id="ana-max-drawdown-sub" class="text-xs font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-1">Butuh ≥2 data historis</div>
         </div>
+        </div>
       </div>
 
       <!-- Asymmetric Performance & Top Up Summary Strip (Consistent with Portfolio, Dividends & Mutations) -->
-      <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] overflow-hidden">
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-[#8E9BA8]">Kinerja &amp; Benchmark Tahun Terpilih</span>
+        </div>
+        <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] overflow-hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-white/[0.08]">
           <!-- Focal Hero Metric: Kinerja Portofolio -->
           <div class="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between bg-gradient-to-br from-emerald-500/[0.04] via-transparent to-transparent">
@@ -1271,6 +1282,7 @@
             </div>
           </div>
         </div>
+        </div>
       </div>
 
       <!-- Historical Daily NAV Curve -->
@@ -1288,15 +1300,15 @@
             <p class="text-xs text-slate-500 dark:text-[#8E9BA8] mt-0.5">Rekam jejak harian nilai unit penyertaan (netral terhadap top up &amp; withdraw)</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center gap-1" role="group" aria-label="Mode kurva NAV">
-              <button type="button" data-nav-mode="nav" aria-pressed="true" data-onclick="setNavHistoryMode('nav')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors">NAV</button>
-              <button type="button" data-nav-mode="indexed" aria-pressed="false" data-onclick="setNavHistoryMode('indexed')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">% vs IHSG</button>
+            <div class="seg-group" role="group" aria-label="Mode kurva NAV">
+              <button type="button" data-nav-mode="nav" aria-pressed="true" data-onclick="setNavHistoryMode('nav')" class="seg-btn is-active">NAV</button>
+              <button type="button" data-nav-mode="indexed" aria-pressed="false" data-onclick="setNavHistoryMode('indexed')" class="seg-btn">% vs IHSG</button>
             </div>
-            <div class="flex items-center gap-1" role="group" aria-label="Rentang waktu kurva NAV">
-              <button type="button" data-nav-range="30D" aria-pressed="false" data-onclick="setNavHistoryRange('30D')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">30H</button>
-              <button type="button" data-nav-range="90D" aria-pressed="false" data-onclick="setNavHistoryRange('90D')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">90H</button>
-              <button type="button" data-nav-range="1Y" aria-pressed="false" data-onclick="setNavHistoryRange('1Y')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">1T</button>
-              <button type="button" data-nav-range="ALL" aria-pressed="true" data-onclick="setNavHistoryRange('ALL')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors">Semua</button>
+            <div class="seg-group" role="group" aria-label="Rentang waktu kurva NAV">
+              <button type="button" data-nav-range="30D" aria-pressed="false" data-onclick="setNavHistoryRange('30D')" class="seg-btn">30H</button>
+              <button type="button" data-nav-range="90D" aria-pressed="false" data-onclick="setNavHistoryRange('90D')" class="seg-btn">90H</button>
+              <button type="button" data-nav-range="1Y" aria-pressed="false" data-onclick="setNavHistoryRange('1Y')" class="seg-btn">1T</button>
+              <button type="button" data-nav-range="ALL" aria-pressed="true" data-onclick="setNavHistoryRange('ALL')" class="seg-btn is-active">Semua</button>
             </div>
           </div>
         </div>

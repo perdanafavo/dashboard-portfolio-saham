@@ -48,9 +48,7 @@ export function createPortfolioUI(ctx) {
     document.querySelectorAll("[data-alloc-mode]").forEach((btn) => {
       const active = btn.getAttribute("data-alloc-mode") === allocationViewMode;
       btn.setAttribute("aria-pressed", active ? "true" : "false");
-      btn.className = active
-        ? "px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors"
-        : "px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors";
+      btn.classList.toggle("is-active", active);
     });
     renderAllocationChartShared({ charts, state: getState(), getEmitenColor, mode: allocationViewMode }, computeMetrics());
   };
@@ -65,9 +63,7 @@ export function createPortfolioUI(ctx) {
     document.querySelectorAll("[data-portfolio-filter]").forEach((btn) => {
       const active = btn.getAttribute("data-portfolio-filter") === statusFilter;
       btn.setAttribute("aria-pressed", active ? "true" : "false");
-      btn.className = active
-        ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors"
-        : "px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors";
+      btn.classList.toggle("is-active", active);
     });
     renderPortfolioTableRows();
   };
