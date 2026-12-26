@@ -3,7 +3,7 @@
 // Strategy: Network-First with Cache Fallback for local static assets
 // =========================================================================
 
-const CACHE_NAME = "portfolio-nav-cache-v3";
+const CACHE_NAME = "portfolio-nav-cache-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -32,7 +32,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then((cache) => cache.addAll(CORE_ASSETS.map((url) => new Request(url, { cache: "no-cache" }))))
       .catch(() => {})
       .then(() => self.skipWaiting())
   );
@@ -68,7 +68,7 @@ self.addEventListener("fetch", (event) => {
     url.hostname.includes("allorigins.win") ||
     url.hostname.includes("corsproxy.io") ||
     url.hostname.includes("stooq.com") ||
-    url.hostname.includes("googleapis.com") ||
+    (url.hostname.includes("googleapis.com") && url.hostname !== "fonts.googleapis.com") ||
     url.hostname.includes("firebaseio.com")
   ) {
     return;
@@ -97,7 +97,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: "no-cache" })
       .then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200 && url.origin === self.location.origin) {
           const cloned = networkResponse.clone();

@@ -55,6 +55,7 @@ export function createAnalyticsUI(ctx) {
   function renderNavHistoryChart() {
     const state = getState();
     const canvas = document.getElementById("chart-nav-history");
+    const canvasWrap = document.getElementById("nav-history-canvas-wrap");
     const badgeEl = document.getElementById("nav-history-badge");
     const noteEl = document.getElementById("nav-history-empty-note");
     if (!canvas) return;
@@ -78,14 +79,21 @@ export function createAnalyticsUI(ctx) {
       }
     }
 
-    if (noteEl) {
-      if (totalPoints < 2) {
-        noteEl.textContent = `Snapshot harian otomatis tersimpan setiap kali aplikasi dibuka (saat ini ${totalPoints} titik). Kurva tren mulai terbentuk mulai hari ke-2.`;
+    if (rows.length < 2) {
+      if (canvasWrap) canvasWrap.classList.add("hidden");
+      if (noteEl) {
+        const latest = rows[0];
+        const pointInfo = latest
+          ? `Titik awal tercatat pada ${latest.date} (NAV ${formatNum(latest.nav, 4)}). `
+          : "";
+        noteEl.textContent = `${pointInfo}Kurva tren otomatis tampil mulai hari ke-2 saat ada ≥2 snapshot tanggal berbeda (saat ini ${totalPoints} titik). NAV tetap bergerak mengikuti harga saham & dividen meski tanpa top up.`;
         noteEl.classList.remove("hidden");
-      } else {
-        noteEl.classList.add("hidden");
       }
+      return;
     }
+
+    if (canvasWrap) canvasWrap.classList.remove("hidden");
+    if (noteEl) noteEl.classList.add("hidden");
 
     const privacyOn = isPrivacyMode();
     updateOrCreateChart("navHistory", canvas, {
