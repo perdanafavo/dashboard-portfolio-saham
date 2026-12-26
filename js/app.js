@@ -758,6 +758,11 @@ function setupModalAccessibility() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      const openMenus = Array.from(document.querySelectorAll("details.header-menu[open]"));
+      if (openMenus.length > 0) {
+        openMenus.forEach((m) => m.removeAttribute("open"));
+        return;
+      }
       const openModals = Array.from(document.querySelectorAll("div[id^='modal-']:not(.hidden)"));
       const topModal = openModals[openModals.length - 1];
       if (topModal) {
@@ -805,6 +810,16 @@ function setupModalAccessibility() {
       e.preventDefault();
       window.syncMarketData({ force: true });
     }
+  });
+
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    document.querySelectorAll("details.header-menu[open]").forEach((menu) => {
+      if (!menu.contains(t) || t.closest(".header-menu-item")) {
+        menu.removeAttribute("open");
+      }
+    });
   });
 
   document.querySelectorAll("div[id^='modal-']").forEach((modalEl) => {

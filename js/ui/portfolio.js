@@ -454,7 +454,7 @@ export function createPortfolioUI(ctx) {
             <div class="text-[10px] ${colorClass(valEffect)}">${formatPct(valEffect)}</div>
           </td>
           <td class="py-3.5 px-2 text-center whitespace-nowrap">
-            <div class="inline-flex items-center gap-1">
+            <div class="row-actions inline-flex items-center gap-1">
               <button type="button" data-onclick="openBuyModal('${safeId}')" aria-label="Beli atau tambah ${escapeHTML(h.ticker)}" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-[#10B981]/15 hover:bg-[#10B981]/25 text-emerald-600 dark:text-[#10B981]" title="Tambah / Average">Beli</button>
               <button type="button" data-onclick="openSellModal('${safeId}')" aria-label="Jual ${escapeHTML(h.ticker)}" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400" title="Jual / TP / CL">Jual</button>
               <button type="button" data-onclick="openEditHoldingModal('${safeId}')" aria-label="Edit data emiten ${escapeHTML(h.ticker)}" class="p-1.5 rounded-md bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200 dark:hover:bg-white/[0.06] text-slate-600 dark:text-[#8E9BA8] hover:text-[#EEF2F6]" title="Edit Data Emiten">

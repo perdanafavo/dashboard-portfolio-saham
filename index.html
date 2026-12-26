@@ -64,71 +64,49 @@
   <!-- Top Navigation & Deployment Utilities Bar -->
   <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-white/[0.08] bg-white/95 dark:bg-[#0C1117]/95 backdrop-blur-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-wrap items-center justify-between gap-4 py-4">
-        <!-- Brand Identity (Left-aligned, clean typographic hierarchy) -->
-        <div class="flex items-center gap-3.5 text-left">
-          <div class="w-9 h-9 rounded-lg bg-[#10B981]/15 border border-[#10B981]/30 flex items-center justify-center text-[#10B981] shrink-0">
+      <div class="flex flex-wrap items-center justify-between gap-4 py-3.5">
+        <!-- Brand Identity (Quiet, clean typographic mark) -->
+        <div class="flex items-center gap-3 text-left">
+          <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center text-[#10B981] shrink-0">
             <i data-lucide="trending-up" class="w-4 h-4"></i>
           </div>
-          <div>
-            <div class="flex items-center gap-2.5">
-              <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-[#EEF2F6]">
-                Portofolio NAV Tracker
-              </h1>
-              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-white/[0.05] text-slate-500 dark:text-[#8E9BA8]">
-                Unit Penyertaan
-              </span>
-            </div>
-            <p class="text-xs text-slate-500 dark:text-[#8E9BA8] mt-0.5">
-              Time-Weighted Return (TWR) &bull; Manajemen Aset Saham
-            </p>
-          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-[#EEF2F6]">
+            Portofolio NAV Tracker
+          </h1>
         </div>
 
-        <!-- Right Controls: Cloud Sync, Export/Import, Reset, Theme -->
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            data-onclick="openCloudModal()"
-            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#141C24] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] transition-colors"
-            title="Status sinkronisasi data"
-          >
-            <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
-            <span id="cloud-status-text" class="hidden md:inline text-slate-600 dark:text-[#8E9BA8]">Local Auto-Save</span>
-          </button>
-
-          <button
-            type="button"
-            id="btn-export-json"
-            data-onclick="exportJSON()"
-            class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#141C24] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] transition-colors"
-            title="Unduh backup data JSON"
-          >
-            <i data-lucide="download" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 dark:text-[#8E9BA8]"></i>
-            <span class="hidden sm:inline">Export JSON</span>
-            <span id="backup-reminder-dot" class="hidden w-2 h-2 rounded-full bg-amber-400" title="Disarankan backup rutin (>30 hari)"></span>
-          </button>
-
-          <button
-            type="button"
-            id="btn-open-import"
-            data-onclick="openImportModal()"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#141C24] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] transition-colors"
-            title="Backup Terenkripsi (AES-GCM) & Pulihkan Data JSON"
-          >
-            <i data-lucide="shield-check" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 dark:text-[#8E9BA8]"></i>
-            <span class="hidden sm:inline">Backup & Import</span>
-          </button>
-
-          <button
-            type="button"
-            data-onclick="confirmResetTemplate()"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#141C24] hover:bg-rose-500/10 text-slate-600 dark:text-[#8E9BA8] hover:text-rose-400 border border-slate-200/80 dark:border-white/[0.08] transition-colors"
-            title="Reset ke data awal template"
-          >
-            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-            <span class="hidden lg:inline">Reset</span>
-          </button>
+        <!-- Right Controls: Data Menu, Privacy, Theme (3 calm utilities) -->
+        <div class="flex items-center gap-1.5">
+          <details class="header-menu">
+            <summary
+              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#141C24] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] transition-colors select-none"
+              title="Backup, Export JSON, Cloud Sync & Reset"
+            >
+              <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+              <span>Data</span>
+              <span id="backup-reminder-dot" class="hidden w-2 h-2 rounded-full bg-amber-400" title="Disarankan backup rutin (>30 hari)"></span>
+              <i data-lucide="chevron-down" aria-hidden="true" class="w-3.5 h-3.5 text-slate-400 dark:text-[#8E9BA8]"></i>
+            </summary>
+            <div class="header-menu-panel space-y-0.5">
+              <button type="button" id="btn-export-json" data-onclick="exportJSON()" class="header-menu-item">
+                <i data-lucide="download" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 dark:text-[#8E9BA8]"></i>
+                <span>Export JSON</span>
+              </button>
+              <button type="button" id="btn-open-import" data-onclick="openImportModal()" class="header-menu-item">
+                <i data-lucide="shield-check" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 dark:text-[#8E9BA8]"></i>
+                <span>Backup &amp; Import</span>
+              </button>
+              <button type="button" data-onclick="openCloudModal()" class="header-menu-item">
+                <i data-lucide="cloud" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 dark:text-[#8E9BA8]"></i>
+                <span id="cloud-status-text">Local Auto-Save</span>
+              </button>
+              <div class="my-1 border-t border-slate-200/70 dark:border-white/[0.07]"></div>
+              <button type="button" data-onclick="confirmResetTemplate()" class="header-menu-item is-danger">
+                <i data-lucide="rotate-ccw" aria-hidden="true" class="w-3.5 h-3.5"></i>
+                <span>Reset Data Template</span>
+              </button>
+            </div>
+          </details>
 
           <button
             type="button"
@@ -261,7 +239,7 @@
       <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] overflow-hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-white/[0.08]">
           <!-- Focal Hero Metric: Total Valuasi & TWR Performance -->
-          <div class="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between text-left bg-gradient-to-br from-emerald-500/[0.04] via-transparent to-transparent">
+          <div class="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between text-left">
             <div>
               <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">
                 <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
@@ -350,7 +328,7 @@
             <button
               type="button"
               data-onclick="openBuyModal()"
-              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#10B981] hover:bg-emerald-500 text-slate-950 transition-colors"
+              class="btn-primary text-xs sm:text-sm"
             >
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
               <span>Beli / Tambah Saham</span>
@@ -663,7 +641,7 @@
             <button
               type="button"
               data-onclick="openDividendModal()"
-              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#10B981] hover:bg-emerald-500 text-slate-950 transition-colors"
+              class="btn-primary text-xs sm:text-sm"
             >
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
               <span>Catat Dividen Tunai</span>
@@ -673,7 +651,7 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-white/[0.08]">
           <!-- Focal Hero Metric: Monthly Avg & Realization Progress -->
-          <div class="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between bg-gradient-to-br from-emerald-500/[0.04] via-transparent to-transparent">
+          <div class="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between">
             <div>
               <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">Rata-Rata Estimasi Dividen / Bulan</div>
               <div id="div-hero-monthly-avg" class="text-2xl sm:text-3xl font-extrabold font-sans tabular-nums tracking-tight text-slate-900 dark:text-[#EEF2F6] mt-1.5">Rp 0</div>
@@ -912,7 +890,7 @@
       <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] overflow-hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-white/[0.08]">
           <!-- Focal Hero Metric: Total Modal Disetor -->
-          <div class="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between bg-gradient-to-br from-emerald-500/[0.04] via-transparent to-transparent">
+          <div class="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between">
             <div>
               <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-[#8E9BA8]" title="Modal Awal Tahun Berjalan + Mutasi Bersih Tahun Berjalan (Basis Unit)">
                 <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
@@ -1060,7 +1038,7 @@
               </div>
             </div>
 
-            <button type="submit" class="w-full py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold bg-[#10B981] hover:bg-emerald-500 text-slate-950 transition-colors">
+            <button type="submit" class="btn-primary w-full py-2.5 text-xs sm:text-sm">
               Simpan Mutasi Dana
             </button>
           </form>
@@ -1147,7 +1125,7 @@
             <button
               type="button"
               data-onclick="snapshotCurrentMonth()"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#10B981] hover:bg-emerald-500 text-slate-950 transition-colors"
+              class="btn-primary"
             >
               <i data-lucide="camera" class="w-3.5 h-3.5"></i>
               <span>Snapshot Kinerja Bulan Ini</span>
@@ -1203,7 +1181,7 @@
       <!-- All-Time Gain & Multi-Year CAGR Summary Strip -->
       <div class="space-y-2.5">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-[#8E9BA8]">Ringkasan All-Time (Sejak Awal)</span>
+          <span class="text-xs font-semibold text-slate-500 dark:text-[#8E9BA8]">Ringkasan All-Time (Sejak Awal)</span>
         </div>
         <div class="analytics-alltime-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5">
@@ -1237,12 +1215,12 @@
       <!-- Asymmetric Performance & Top Up Summary Strip (Consistent with Portfolio, Dividends & Mutations) -->
       <div class="space-y-2.5">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-[#8E9BA8]">Kinerja &amp; Benchmark Tahun Terpilih</span>
+          <span class="text-xs font-semibold text-slate-500 dark:text-[#8E9BA8]">Kinerja &amp; Benchmark Tahun Terpilih</span>
         </div>
         <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] overflow-hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-white/[0.08]">
           <!-- Focal Hero Metric: Kinerja Portofolio -->
-          <div class="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between bg-gradient-to-br from-emerald-500/[0.04] via-transparent to-transparent">
+          <div class="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between">
             <div>
               <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">
                 <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
@@ -1419,7 +1397,7 @@
       <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] overflow-hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-white/[0.08]">
           <!-- Focal Hero Metric: Total Realized P/L -->
-          <div class="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between bg-gradient-to-br from-emerald-500/[0.04] via-transparent to-transparent">
+          <div class="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between">
             <div>
               <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">
                 <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
@@ -1483,7 +1461,7 @@
             <button
               type="button"
               data-onclick="openManualJournalModal()"
-              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#10B981] hover:bg-emerald-500 text-slate-950 transition-colors"
+              class="btn-primary text-xs sm:text-sm"
             >
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
               <span>Catat TP / CL Manual</span>
@@ -1586,7 +1564,7 @@
           <!-- Right Column: Asymmetric Results Strip & Chart (7 Cols) -->
           <div class="lg:col-span-7 flex flex-col justify-between divide-y divide-slate-200/80 dark:divide-white/[0.08]">
             <!-- Focal Hero Result: Average Price Baru -->
-            <div class="p-5 sm:p-6 bg-gradient-to-br from-emerald-500/[0.04] via-transparent to-transparent">
+            <div class="p-5 sm:p-6">
               <div class="flex flex-wrap items-baseline justify-between gap-3">
                 <div>
                   <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">Proyeksi Average Price Baru</div>

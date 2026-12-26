@@ -10,9 +10,10 @@ Dokumen *Single Source of Truth* (SSOT) untuk arah visual, token warna (Dark & L
 - **Prinsip Utama:**
   1. **Flat Hairline Surfaces:** Permukaan datar (`#141C24` di Dark, `#FFFFFF` di Light) dengan garis *hairline* tipis (`rgba(238, 242, 246, 0.08)` di Dark, `#E2E8F0` di Light).
   2. **Warna Berfungsi Sebagai Sinyal, Bukan Dekorasi:**
-     - **Emerald (`#10B981`):** Aksi primer (Beli, Simpan, Konfirmasi), indikator tab aktif (garis bawah), pertumbuhan NAV/TWR, dan status profit.
+     - **Monochrome High-Contrast CTA (`.btn-primary`, `.modal-btn-primary`):** Tombol aksi primer lintas 6 tab & 13 modal memakai putih `#EEF2F6` (teks `#0C1117`) di Dark Mode dan `#0F172A` (teks putih) di Light Mode agar terpisah tegas dari warna sinyal finansial.
+     - **Emerald (`#10B981`):** Khusus sinyal pertumbuhan NAV/TWR, status profit, dan indikator tab aktif (garis bawah).
      - **Rose (`#F43F5E` / `#E11D48`):** Aksi jual, aksi destruktif (Hapus/Reset), error, dan status rugi.
-     - **Netral Slate/Muted:** Seluruh ikon tombol toolbar sekunder, tab non-aktif, border, dan teks status sync agar layar tetap tenang.
+     - **Netral Slate/Muted:** Header ringkas (3 kontrol kanan: dropdown `<details>` `Data`, Privacy, Theme), tombol toolbar sekunder, segmented controls (`.seg-group`/`.seg-btn`), dan `.row-actions` (redup `0.48` pada desktop `@media (hover: hover)`, penuh saat `:hover` / `:focus-within`).
   3. **Tab Garis Bawah (*Underline*) & Tap Target Mobile:** Navigasi 6 tab memakai class semantik `.tab-btn` / `.tab-btn.is-active` (`min-height: 44px` di mobile, tanpa kapsul hijau penuh).
   4. **Istilah Saham Familiar:** Pertahankan istilah bursa yang sudah umum di aplikasi sekuritas Indonesia (`Avg. Price`, `Valuation`, `TWR`, `Unrealized P/L`).
 
@@ -61,7 +62,7 @@ Seluruh 13 modal dialog (`#modal-buy`, `#modal-sell`, `#modal-dividend`, `#modal
 | `.modal-select` | Dropdown `<select>` di modal (visual identik dengan `.modal-input`, `text-xs font-semibold`) |
 | `.modal-preview-box` | Kotak ringkasan kalkulasi / *Live Trade Confirmation* (`p-3.5 rounded-xl text-xs font-sans tabular-nums`, Light `#F8FAFC` / Dark `#0C1117`, hairline border) |
 | `.modal-subbox` | Sub-kotak rincian komponen fee di dalam `.modal-preview-box` (Light `#FFFFFF` / Dark `#141C24`, hairline border) |
-| `.modal-btn-primary` | Tombol submit utama (`px-4 py-2 rounded-lg text-xs font-bold bg-[#10B981] hover:bg-emerald-400 text-slate-950 transition-colors`) |
+| `.btn-primary` / `.modal-btn-primary` | Tombol aksi primer Monochrome High-Contrast (Dark: `#EEF2F6` teks `#0C1117`, Light: `#0F172A` teks `#FFFFFF`) |
 | `.modal-btn-danger` | Tombol aksi jual / konfirmasi hapus (`px-4 py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition-colors`) |
 | `.modal-btn-secondary` | Tombol Batal / Tutup (`px-4 py-2 rounded-lg text-xs font-semibold`, Light `#F1F5F9` / Dark `rgba(255,255,255,0.04)`, hairline border) |
 
