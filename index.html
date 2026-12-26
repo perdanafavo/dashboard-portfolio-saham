@@ -1033,6 +1033,7 @@
             <p class="text-xs text-slate-500 dark:text-[#8E9BA8] mt-0.5">Dikelompokkan per bulan transaksi beserta harga unit (NAV) saat eksekusi</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <select id="mut-year-select" data-onchange="onMutationsYearChange(this.value)" aria-label="Pilih tahun riwayat mutasi" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-[#0C1117] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/70 dark:border-white/[0.08]"></select>
             <span id="mut-summary-badge" class="px-3 py-1.5 rounded-lg text-xs font-sans tabular-nums bg-slate-100 dark:bg-[#0C1117] text-slate-600 dark:text-[#8E9BA8] border border-slate-200/70 dark:border-white/[0.07]">
               Total Modal Disetor: <strong class="text-slate-900 dark:text-[#EEF2F6]">Rp 0</strong>
             </span>
@@ -1041,6 +1042,7 @@
             </button>
           </div>
         </div>
+        <div id="mut-archive-banner" class="hidden px-5 py-2.5 bg-amber-500/10 border-b border-amber-500/20 text-xs font-medium text-amber-700 dark:text-amber-300"></div>
         <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
           <table class="w-full text-left border-collapse">
             <thead class="sticky top-0 z-10 backdrop-blur-md bg-slate-50/95 dark:bg-[#141C24]/95">
@@ -2136,10 +2138,10 @@
       </div>
       <form data-onsubmit="handleYearRollover(event)" class="p-5 space-y-4 text-xs">
         <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 space-y-1 leading-relaxed">
-          <p><strong>Cara Kerja Pergantian Tahun:</strong></p>
+          <p><strong>Yang Terjadi Saat Tutup Buku (<span id="rollover-old-year-label"></span>):</strong></p>
           <p>1. Kinerja YTD tahun lama dikunci ke grafik <strong>Performa Tahunan</strong>.</p>
-          <p>2. <strong>Harga Unit (NAV)</strong> &amp; <strong>IHSG/LQ45</strong> saat ini dijadikan titik awal (0,00%) tahun baru.</p>
-          <p>3. Jumlah Unit Penyertaan, saham, dan saldo kas berlanjut tanpa putus.</p>
+          <p>2. <strong>Mutasi tahun lama dipindahkan ke arsip</strong> (bisa dilihat kembali di dropdown tahun Tab Mutasi Dana).</p>
+          <p>3. <strong>Saham, Kas RDN, dan Unit Penyertaan tetap lanjut</strong> dari titik 0,00%.</p>
         </div>
 
         <div>
@@ -2148,19 +2150,39 @@
         </div>
 
         <div class="modal-preview-box space-y-1.5">
-          <div class="flex justify-between">
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-500 dark:text-[#8E9BA8]">Kinerja Dikunci:</span>
+            <strong id="rollover-old-ytd" class="font-sans tabular-nums text-right text-slate-900 dark:text-[#EEF2F6]">0,00%</strong>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-500 dark:text-[#8E9BA8]">Mutasi Tahun Lama:</span>
+            <strong id="rollover-old-mut-count" class="font-sans tabular-nums text-amber-600 dark:text-amber-400">0 transaksi</strong>
+          </div>
+          <div class="flex justify-between gap-2">
             <span class="text-slate-500 dark:text-[#8E9BA8]">NAV Awal Tahun Baru:</span>
             <strong id="rollover-prev-nav" class="font-sans tabular-nums text-slate-900 dark:text-[#EEF2F6]">1.000,0000</strong>
           </div>
-          <div class="flex justify-between">
-            <span class="text-slate-500 dark:text-[#8E9BA8]">IHSG / LQ45 Awal Tahun Baru:</span>
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-500 dark:text-[#8E9BA8]">Unit Penyertaan:</span>
+            <strong id="rollover-prev-units" class="font-sans tabular-nums text-slate-900 dark:text-[#EEF2F6]">0 unit</strong>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-500 dark:text-[#8E9BA8]">IHSG / LQ45 Awal Baru:</span>
             <strong id="rollover-prev-idx" class="font-sans tabular-nums text-slate-900 dark:text-[#EEF2F6]">0 / 0</strong>
           </div>
         </div>
 
-        <div class="flex justify-end gap-2 pt-1">
-          <button type="button" data-onclick="closeModal('modal-year-rollover')" class="modal-btn-secondary">Batal</button>
-          <button type="submit" class="modal-btn-primary">Eksekusi Tutup Buku</button>
+        <div class="flex items-start gap-2.5 p-3 rounded-lg bg-slate-50 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08]">
+          <input type="checkbox" id="rollover-confirm-check" data-onchange="toggleYearRolloverSubmit()" class="mt-0.5 w-4 h-4 rounded accent-[#10B981]" />
+          <label for="rollover-confirm-check" class="text-[11px] leading-relaxed text-slate-600 dark:text-[#8E9BA8]">Saya paham kinerja tahun lama akan dikunci dan mutasi tahun lama dipindahkan ke arsip.</label>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button type="button" data-onclick="exportJSON()" class="modal-btn-secondary">Backup JSON Dulu</button>
+          <div class="flex items-center gap-2">
+            <button type="button" data-onclick="closeModal('modal-year-rollover')" class="modal-btn-secondary">Batal</button>
+            <button type="submit" id="rollover-submit-btn" disabled class="modal-btn-primary">Eksekusi Tutup Buku</button>
+          </div>
         </div>
       </form>
     </div>

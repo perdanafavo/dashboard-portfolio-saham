@@ -545,6 +545,13 @@ export function mergeWithDefaults(raw, fallbackDate = getDefaultTodayWIB()) {
   };
 }
 
+export function resolveRolloverMonthIndex(oldYear, currentYear, currentMonthIndex) {
+  const oYr = Number(oldYear) || 0;
+  const cYr = Number(currentYear) || 0;
+  if (cYr > oYr) return 11;
+  return Math.max(0, Math.min(11, Math.round(Number(currentMonthIndex) || 0)));
+}
+
 export function mergeDividendPayouts(rawPayouts, maxRows = 12) {
   const byMonth = new Map();
   let mergedCount = 0;

@@ -18,6 +18,17 @@ import {
 import { upsertChart, getChartTextColor, getChartGridColor } from "../charts.js";
 
 export function createMutationsUI(ctx) {
+  let selectedMutationsYear = null;
+
+  window.onMutationsYearChange = function (val) {
+    selectedMutationsYear = val === "active" || !val ? null : Number(val);
+    renderMutationsTab();
+  };
+
+  window.resetMutationsYearView = function () {
+    selectedMutationsYear = null;
+  };
+
   function updateMutationPreview() {
     const m = ctx.computeMetrics();
     const type = document.getElementById("mut-type")?.value || "TOPUP";
@@ -211,12 +222,52 @@ export function createMutationsUI(ctx) {
     }
     updateMutationPreview();
 
-    const sorted = [...state.mutations].sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    let runningPaidIn = m.initCap;
-    let runningUnits = m.initUnits;
+    const activeYr = Number(state.meta?.activeYear) || new Date().getFullYear();
+    const archiveMap = state.mutationsHistoryByYear && typeof state.mutationsHistoryByYear === "object" && !Array.isArray(state.mutationsHistoryByYear)
+      ? state.mutationsHistoryByYear
+      : {};
+    const archiveYears = Object.keys(archiveMap)
+      .map(Number)
+      .filter((y) => Number.isInteger(y) && y >= 2000 && y !== activeYr && Array.isArray(archiveMap[y]) && archiveMap[y].length > 0)
+      .sort((a, b) => b - a);
+    const isArchiveView = selectedMutationsYear !== null && archiveYears.includes(selectedMutationsYear);
+    if (!isArchiveView) selectedMutationsYear = null;
+
+    const yearSel = document.getElementById("mut-year-select");
+    if (yearSel) {
+      if (archiveYears.length > 0) {
+        yearSel.classList.remove("hidden");
+        yearSel.innerHTML = [
+          `<option value="active">${activeYr} (Aktif)</option>`,
+          ...archiveYears.map((y) => `<option value="${y}">${y} (Arsip)</option>`)
+        ].join("");
+        yearSel.value = isArchiveView ? String(selectedMutationsYear) : "active";
+      } else {
+        yearSel.classList.add("hidden");
+      }
+    }
+
+    const archiveBanner = document.getElementById("mut-archive-banner");
+    if (archiveBanner) {
+      if (isArchiveView) {
+        archiveBanner.classList.remove("hidden");
+        archiveBanner.textContent = `Mode Arsip Tahun ${selectedMutationsYear} (Hanya Baca) — riwayat ini sudah dikunci saat Tutup Buku.`;
+      } else {
+        archiveBanner.classList.add("hidden");
+      }
+    }
+
+    const activeList = isArchiveView ? archiveMap[selectedMutationsYear] : state.mutations;
+    const sorted = [...activeList].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    let runningPaidIn = isArchiveView ? 0 : m.initCap;
+    let runningUnits = isArchiveView ? 0 : m.initUnits;
+    let viewTopup = 0;
+    let viewWithdraw = 0;
 
     const tbody = document.getElementById("mutations-table-body");
-    let rowsHTML = `
+    let rowsHTML = isArchiveView
+      ? ""
+      : `
       <tr class="bg-slate-50/50 dark:bg-[#0C1117]/40">
         <td class="py-3 px-4 font-sans tabular-nums text-xs font-medium text-slate-500 dark:text-[#8E9BA8] whitespace-nowrap">Saldo Awal</td>
         <td class="py-3 px-3 text-slate-600 dark:text-[#EEF2F6]">Modal Awal Dasar Unit</td>
@@ -239,6 +290,7 @@ export function createMutationsUI(ctx) {
       const amt = Number(mut.amount) || 0;
       const delta = Number(mut.unitsDelta) || 0;
       const isTopup = mut.type === "TOPUP";
+      if (isTopup) viewTopup += amt; else viewWithdraw += amt;
       runningPaidIn += isTopup ? amt : -amt;
       runningUnits += isTopup ? delta : -delta;
 
@@ -247,6 +299,25 @@ export function createMutationsUI(ctx) {
       chartTopupData.push(isTopup ? amt : 0);
       chartWithdrawData.push(!isTopup ? -amt : 0);
       chartUnitsData.push(Number(runningUnits.toFixed(2)));
+
+      const navCellHTML = isArchiveView
+        ? `<span class="font-sans tabular-nums text-slate-700 dark:text-[#EEF2F6]">${formatNum(mut.navAtTime, 4)}</span>`
+        : `<input
+              type="text"
+              inputmode="decimal"
+              data-num-input="dec"
+              data-num-decimals="4"
+              data-num-min-decimals="4"
+              value="${formatNum(mut.navAtTime, 4)}"
+              data-onchange="updateMutationNavInline('${escapeHTML(mut.id)}', this.value)"
+              title="Klik untuk koreksi Harga Unit (NAV) eksekusi"
+              class="w-24 px-2 py-1 rounded-md text-right font-sans tabular-nums bg-transparent hover:bg-slate-100 dark:hover:bg-[#0C1117] border border-transparent focus:border-[#10B981] focus:outline-none text-slate-700 dark:text-[#EEF2F6]"
+            />`;
+      const actionCellHTML = isArchiveView
+        ? `<span class="text-slate-400 dark:text-[#8E9BA8]">—</span>`
+        : `<button type="button" data-onclick="deleteMutation('${escapeHTML(mut.id)}')" aria-label="Hapus mutasi ${escapeHTML(mut.date)}" class="p-1.5 rounded-md hover:bg-rose-500/15 text-slate-400 dark:text-[#8E9BA8] hover:text-rose-400" title="Hapus mutasi">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>`;
 
       rowsHTML += `
         <tr class="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
@@ -264,17 +335,7 @@ export function createMutationsUI(ctx) {
             ${isTopup ? "+" : "-"}${formatIDR(amt)}
           </td>
           <td class="py-2 px-3 text-right font-sans tabular-nums text-slate-600 dark:text-[#EEF2F6] whitespace-nowrap">
-            <input
-              type="text"
-              inputmode="decimal"
-              data-num-input="dec"
-              data-num-decimals="4"
-              data-num-min-decimals="4"
-              value="${formatNum(mut.navAtTime, 4)}"
-              data-onchange="updateMutationNavInline('${escapeHTML(mut.id)}', this.value)"
-              title="Klik untuk koreksi Harga Unit (NAV) eksekusi"
-              class="w-24 px-2 py-1 rounded-md text-right font-sans tabular-nums bg-transparent hover:bg-slate-100 dark:hover:bg-[#0C1117] border border-transparent focus:border-[#10B981] focus:outline-none text-slate-700 dark:text-[#EEF2F6]"
-            />
+            ${navCellHTML}
           </td>
           <td class="py-3 px-3 text-right font-sans tabular-nums whitespace-nowrap ${isTopup ? "text-emerald-600 dark:text-[#10B981]" : "text-rose-600 dark:text-rose-400"}">
             ${isTopup ? "+" : "-"}${formatNum(delta, 4)}
@@ -282,18 +343,28 @@ export function createMutationsUI(ctx) {
           <td class="py-3 px-3 text-right font-sans tabular-nums font-semibold text-slate-900 dark:text-[#EEF2F6] whitespace-nowrap">${formatIDR(runningPaidIn)}</td>
           <td class="py-3 px-3 text-right font-sans tabular-nums font-semibold text-sky-600 dark:text-sky-400 whitespace-nowrap">${formatNum(runningUnits, 4)}</td>
           <td class="py-3 px-4 text-center">
-            <button type="button" data-onclick="deleteMutation('${escapeHTML(mut.id)}')" aria-label="Hapus mutasi ${escapeHTML(mut.date)}" class="p-1.5 rounded-md hover:bg-rose-500/15 text-slate-400 dark:text-[#8E9BA8] hover:text-rose-400" title="Hapus mutasi">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
+            ${actionCellHTML}
           </td>
         </tr>
       `;
     }
     tbody.innerHTML = rowsHTML;
 
-    const totalUnitDiff = m.totalUnits - m.initUnits;
+    const totalUnitDiff = isArchiveView ? runningUnits : m.totalUnits - m.initUnits;
     const totalUnitDiffLabel = `${totalUnitDiff > 0 ? "+" : totalUnitDiff < 0 ? "-" : ""}${formatNum(Math.abs(totalUnitDiff), 4)} unit`;
-    document.getElementById("mutations-table-foot").innerHTML = `
+    document.getElementById("mutations-table-foot").innerHTML = isArchiveView
+      ? `
+      <tr>
+        <td colspan="3" class="py-3.5 px-4 text-slate-900 dark:text-[#EEF2F6]">Total Mutasi Arsip ${selectedMutationsYear}</td>
+        <td class="py-3.5 px-3 text-right font-sans tabular-nums text-emerald-600 dark:text-[#10B981] whitespace-nowrap">${formatSignedIDR(viewTopup - viewWithdraw)}</td>
+        <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-400 dark:text-[#8E9BA8]">—</td>
+        <td class="py-3.5 px-3 text-right font-sans tabular-nums text-sky-600 dark:text-sky-400 whitespace-nowrap">${totalUnitDiffLabel}</td>
+        <td class="py-3.5 px-3 text-right font-sans tabular-nums text-slate-900 dark:text-[#EEF2F6] whitespace-nowrap">${formatIDR(runningPaidIn)}</td>
+        <td class="py-3.5 px-3 text-right font-sans tabular-nums text-sky-600 dark:text-sky-400 whitespace-nowrap">${formatNum(runningUnits, 4)}</td>
+        <td></td>
+      </tr>
+    `
+      : `
       <tr>
         <td colspan="3" class="py-3.5 px-4 text-slate-900 dark:text-[#EEF2F6]">Total Akumulasi Modal &amp; Unit Penyertaan</td>
         <td class="py-3.5 px-3 text-right font-sans tabular-nums text-emerald-600 dark:text-[#10B981] whitespace-nowrap">${formatSignedIDR(totalTopup - totalWithdraw)}</td>

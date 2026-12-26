@@ -1,5 +1,5 @@
 import { computeAllTimeMetrics } from "../nav-engine.js";
-import { MONTH_NAMES_ID } from "../state.js";
+import { MONTH_NAMES_ID, resolveRolloverMonthIndex } from "../state.js";
 import {
   formatNum,
   formatIDR,
@@ -118,18 +118,48 @@ export function createAnalyticsUI(ctx) {
     commitStateChange(`Snapshot kinerja bulan ${MONTH_NAMES_ID[jkt.monthIndex]} ${activeYr} tersimpan`);
   };
 
+  window.toggleYearRolloverSubmit = function () {
+    const chk = document.getElementById("rollover-confirm-check");
+    const btn = document.getElementById("rollover-submit-btn");
+    if (btn) btn.disabled = !(chk && chk.checked);
+  };
+
   window.openYearRolloverModal = function () {
     const state = getState();
     const m = computeMetrics();
-    const nextYear = (Number(state.meta.activeYear) || getJakartaTimeInfo().year) + 1;
+    const oldYear = Number(state.meta.activeYear) || getJakartaTimeInfo().year;
+    const nextYear = oldYear + 1;
+    const mutCount = Array.isArray(state.mutations) ? state.mutations.length : 0;
+
     document.getElementById("rollover-new-year").value = nextYear;
+    const oldYrEl = document.getElementById("rollover-old-year-label");
+    if (oldYrEl) oldYrEl.textContent = String(oldYear);
+    const mutEl = document.getElementById("rollover-old-mut-count");
+    if (mutEl) mutEl.textContent = `${mutCount} transaksi diarsipkan (tetap aman)`;
+    const ytdEl = document.getElementById("rollover-old-ytd");
+    if (ytdEl) {
+      ytdEl.textContent = `${formatPct(m.ytdReturnPct)} (IHSG ${formatPct(m.ihsgReturnPct)}, LQ45 ${formatPct(m.lq45ReturnPct)})`;
+    }
     document.getElementById("rollover-prev-nav").textContent = formatNum(m.currentNav, 4);
+    const unitsEl = document.getElementById("rollover-prev-units");
+    if (unitsEl) unitsEl.textContent = `${formatNum(m.totalUnits, 4)} unit`;
     document.getElementById("rollover-prev-idx").textContent = `${formatNum(state.benchmark.ihsgEnd, 2)} / ${formatNum(state.benchmark.lq45End, 2)}`;
+
+    const chk = document.getElementById("rollover-confirm-check");
+    if (chk) chk.checked = false;
+    window.toggleYearRolloverSubmit();
     openModal("modal-year-rollover");
   };
 
   window.handleYearRollover = function (e) {
     e.preventDefault();
+    const chk = document.getElementById("rollover-confirm-check");
+    if (!chk || !chk.checked) {
+      if (typeof showToast === "function") {
+        showToast("Centang kotak konfirmasi terlebih dahulu sebelum tutup buku.", "warning");
+      }
+      return;
+    }
     const state = getState();
     const m = computeMetrics();
     const jkt = getJakartaTimeInfo();
@@ -150,7 +180,8 @@ export function createAnalyticsUI(ctx) {
       oldAnn.ihsg = Number(m.ihsgReturnPct.toFixed(4));
       oldAnn.lq45 = Number(m.lq45ReturnPct.toFixed(4));
     }
-    const oldLastMo = state.monthlyHistoryByYear[oldYear]?.[jkt.monthIndex];
+    const targetMonthIdx = resolveRolloverMonthIndex(oldYear, jkt.year, jkt.monthIndex);
+    const oldLastMo = state.monthlyHistoryByYear[oldYear]?.[targetMonthIdx];
     if (oldLastMo && oldLastMo.portfolio === null) {
       oldLastMo.portfolio = Number(m.ytdReturnPct.toFixed(4));
       oldLastMo.ihsg = Number(m.ihsgReturnPct.toFixed(4));
@@ -178,6 +209,7 @@ export function createAnalyticsUI(ctx) {
     if (divYearSel) divYearSel.dataset.userPicked = "";
     const portoDivSel = document.getElementById("porto-div-recap-year-select");
     if (portoDivSel) portoDivSel.dataset.userPicked = "";
+    if (typeof window.resetMutationsYearView === "function") window.resetMutationsYearView();
 
     closeModal("modal-year-rollover");
     commitStateChange(`Tutup buku ${oldYear} selesai. Tahun ${newYear} dimulai dari 0,00%`);

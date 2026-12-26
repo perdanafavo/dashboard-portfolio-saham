@@ -5,7 +5,7 @@ import {
   computeAllTimeMetrics,
   computeRebalancePlan
 } from "../js/nav-engine.js";
-import { getInitialTemplateData, mergeWithDefaults, upsertDailyNavSnapshot, mergeDividendPayouts } from "../js/state.js";
+import { getInitialTemplateData, mergeWithDefaults, upsertDailyNavSnapshot, mergeDividendPayouts, resolveRolloverMonthIndex } from "../js/state.js";
 import {
   parseIDNumber,
   formatIDInputValue,
@@ -421,6 +421,21 @@ describe("Seam 9: mergeDividendPayouts", () => {
       Array.from({ length: 15 }, (_, i) => ({ month: i, dps: 10 }))
     );
     assertEqual(res.payouts.length, 12, "capped at 12 unique months");
+  });
+});
+
+// =========================================================================
+// SEAM 10: Year Rollover Month Resolution
+// =========================================================================
+describe("Seam 10: resolveRolloverMonthIndex", () => {
+  test("locks December (11) when executed in a later year", () => {
+    assertEqual(resolveRolloverMonthIndex(2026, 2027, 0), 11, "Jan 2027 closing 2026 -> Dec (11)");
+    assertEqual(resolveRolloverMonthIndex(2026, 2027, 1), 11, "Feb 2027 closing 2026 -> Dec (11)");
+  });
+
+  test("keeps current month when executed within same year", () => {
+    assertEqual(resolveRolloverMonthIndex(2026, 2026, 11), 11, "Dec 2026 -> Dec (11)");
+    assertEqual(resolveRolloverMonthIndex(2026, 2026, 5), 5, "Jun 2026 -> Jun (5)");
   });
 });
 
