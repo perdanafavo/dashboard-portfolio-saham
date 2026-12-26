@@ -12,7 +12,7 @@ import {
   escapeHTML,
   getNumInput,
   setNumInput
-} from "../storage.js";
+} from "../format.js";
 import { renderCalculatorChart } from "../charts.js";
 
 export function createCalculatorUI(ctx) {

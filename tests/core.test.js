@@ -16,8 +16,14 @@ import {
   formatIDR,
   setPrivacyMode,
   isPrivacyMode
-} from "../js/storage.js";
+} from "../js/format.js";
 import { isPlausiblePrice } from "../js/market.js";
+import {
+  ALLOWED_DELEGATED_ACTIONS,
+  executeDelegatedExpression,
+  extractDelegatedActionNames,
+  findMissingDelegatedHandlers
+} from "../js/delegation.js";
 
 // =========================================================================
 // Minimal Zero-Dependency Browser Test Runner
@@ -522,51 +528,136 @@ describe("Seam 12: computeBuyOnlyDCAPlan & Privacy Mode", () => {
 // =========================================================================
 // Execute & Render Results
 // =========================================================================
+// =========================================================================
+// SEAM 13: Delegated Event Security & HTML Contract
+// =========================================================================
+describe("Seam 13: Delegated Event Security & HTML Contract", () => {
+  test("blocks non-allowlisted global calls and reports missing allowlisted handlers", () => {
+    const blocked = [];
+    let evilCalled = false;
+    const fakeScope = {
+      alert: () => {
+        evilCalled = true;
+      },
+      eval: () => {
+        evilCalled = true;
+      }
+    };
+
+    executeDelegatedExpression("alert('xss'); eval('1+1'); openBuyModal()", {}, null, {
+      scope: fakeScope,
+      onBlocked: (fn, reason) => blocked.push(`${fn}:${reason}`)
+    });
+
+    assertEqual(evilCalled, false, "non-allowlisted globals must never run");
+    assertEqual(blocked.join(","), "alert:not_allowlisted,eval:not_allowlisted,openBuyModal:missing_handler", "blocked reasons");
+    assertTrue(findMissingDelegatedHandlers(fakeScope).includes("openBuyModal"), "detects missing handler");
+  });
+
+  test("executes allowlisted handlers with parsed arguments and safe DOM mini-statements", () => {
+    const calls = [];
+    const fakeScope = {
+      switchTab: (tab) => calls.push(["switchTab", tab]),
+      setPortfolioFilter: (filter) => calls.push(["setPortfolioFilter", filter]),
+      toggleAutoMarketSync: (checked) => calls.push(["toggleAutoMarketSync", checked]),
+      syncMarketData: (opts) => calls.push(["syncMarketData", opts])
+    };
+    const fakeEl = { value: "bbca", checked: true, dataset: {} };
+
+    executeDelegatedExpression(
+      "this.value = this.value.toUpperCase(); this.dataset.userPicked='1'; switchTab('dividends'); toggleAutoMarketSync(this.checked); syncMarketData({ force: true })",
+      fakeEl,
+      null,
+      { scope: fakeScope }
+    );
+
+    assertEqual(fakeEl.value, "BBCA", "uppercases value");
+    assertEqual(fakeEl.dataset.userPicked, "1", "sets userPicked flag");
+    assertEqual(calls.length, 3, "invokes 3 allowlisted handlers");
+    assertEqual(calls[0][1], "dividends", "string arg");
+    assertEqual(calls[1][1], true, "checked arg");
+    assertEqual(calls[2][1].force, true, "force object arg");
+  });
+
+  test("every data-on* handler in index.html and js modules is allowlisted", async () => {
+    const targets = [
+      "../index.html",
+      "../js/app.js",
+      "../js/format.js",
+      "../js/storage.js",
+      "../js/ui/portfolio.js",
+      "../js/ui/portfolio-modals.js",
+      "../js/ui/dividends.js",
+      "../js/ui/mutations.js",
+      "../js/ui/analytics.js",
+      "../js/ui/journal.js",
+      "../js/ui/calculator.js"
+    ];
+    const unallowlisted = [];
+    for (const url of targets) {
+      const res = await fetch(url);
+      assertTrue(res.ok, `failed to fetch ${url}`);
+      const text = await res.text();
+      for (const name of extractDelegatedActionNames(text)) {
+        if (!ALLOWED_DELEGATED_ACTIONS.has(name)) {
+          unallowlisted.push(`${url}:${name}`);
+        }
+      }
+    }
+    assertEqual(unallowlisted.length, 0, `unallowlisted data-on* handlers: ${unallowlisted.join(", ")}`);
+  });
+});
+
+// =========================================================================
+// RUNNER & DOM REPORTER
+// =========================================================================
 const resultsEl = document.getElementById("test-results");
 const summaryEl = document.getElementById("test-summary");
 
-let passed = 0;
-let failed = 0;
+(async () => {
+  let passed = 0;
+  let failed = 0;
 
-for (const suite of suites) {
-  const suiteEl = document.createElement("section");
-  suiteEl.className = "suite";
-  const titleEl = document.createElement("div");
-  titleEl.className = "suite-title";
-  titleEl.textContent = suite.name;
-  suiteEl.appendChild(titleEl);
+  for (const suite of suites) {
+    const suiteEl = document.createElement("section");
+    suiteEl.className = "suite";
+    const titleEl = document.createElement("div");
+    titleEl.className = "suite-title";
+    titleEl.textContent = suite.name;
+    suiteEl.appendChild(titleEl);
 
-  for (const t of suite.tests) {
-    const row = document.createElement("div");
-    row.className = "test-row";
-    const left = document.createElement("div");
-    left.textContent = t.name;
+    for (const t of suite.tests) {
+      const row = document.createElement("div");
+      row.className = "test-row";
+      const left = document.createElement("div");
+      left.textContent = t.name;
 
-    const badge = document.createElement("span");
-    try {
-      t.fn();
-      passed++;
-      badge.className = "badge pass";
-      badge.textContent = "PASS";
-    } catch (err) {
-      failed++;
-      badge.className = "badge fail";
-      badge.textContent = "FAIL";
-      const errDiv = document.createElement("div");
-      errDiv.className = "err";
-      errDiv.textContent = err?.message || String(err);
-      left.appendChild(errDiv);
+      const badge = document.createElement("span");
+      try {
+        await t.fn();
+        passed++;
+        badge.className = "badge pass";
+        badge.textContent = "PASS";
+      } catch (err) {
+        failed++;
+        badge.className = "badge fail";
+        badge.textContent = "FAIL";
+        const errDiv = document.createElement("div");
+        errDiv.className = "err";
+        errDiv.textContent = err?.message || String(err);
+        left.appendChild(errDiv);
+      }
+
+      row.appendChild(left);
+      row.appendChild(badge);
+      suiteEl.appendChild(row);
     }
 
-    row.appendChild(left);
-    row.appendChild(badge);
-    suiteEl.appendChild(row);
+    resultsEl.appendChild(suiteEl);
   }
 
-  resultsEl.appendChild(suiteEl);
-}
-
-const total = passed + failed;
-summaryEl.textContent = failed === 0 ? `ALL PASS (${passed}/${total})` : `FAILED (${passed}/${total} passed, ${failed} failed)`;
-summaryEl.className = `summary ${failed === 0 ? "pass" : "fail"}`;
-window.__TEST_RESULTS__ = { passed, failed, total };
+  const total = passed + failed;
+  summaryEl.textContent = failed === 0 ? `ALL PASS (${passed}/${total})` : `FAILED (${passed}/${total} passed, ${failed} failed)`;
+  summaryEl.className = `summary ${failed === 0 ? "pass" : "fail"}`;
+  window.__TEST_RESULTS__ = { passed, failed, total };
+})();

@@ -4,13 +4,12 @@ import {
   formatIDR,
   formatCompactIDR,
   escapeHTML,
-  getJakartaTimeInfo,
-  getTodayISO,
   parseIDNumber,
   syncNumInputs,
   getNumInput,
   setNumInput
-} from "../storage.js";
+} from "../format.js";
+import { getJakartaTimeInfo, getTodayISO } from "../storage.js";
 import {
   CHART_FONT_FAMILY,
   getChartTextColor,

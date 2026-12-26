@@ -7,11 +7,11 @@ import {
   formatCompactIDR,
   formatPct,
   colorClass,
-  getJakartaTimeInfo,
   parseIDNumber,
   getNumInput,
   setNumInput
-} from "../storage.js";
+} from "../format.js";
+import { getJakartaTimeInfo } from "../storage.js";
 import {
   CHART_FONT_FAMILY,
   getChartTextColor,

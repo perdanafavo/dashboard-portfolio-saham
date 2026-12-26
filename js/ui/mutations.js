@@ -10,11 +10,11 @@ import {
   formatCompactIDR,
   formatPct,
   escapeHTML,
-  getTodayISO,
   parseIDNumber,
   getNumInput,
   setNumInput
-} from "../storage.js";
+} from "../format.js";
+import { getTodayISO } from "../storage.js";
 import { CHART_FONT_FAMILY, upsertChart, getChartTextColor, getChartGridColor } from "../charts.js";
 
 export function createMutationsUI(ctx) {

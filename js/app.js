@@ -1,10 +1,18 @@
 import { computeMetrics as computeMetricsEngine } from "./nav-engine.js";
+import { executeDelegatedExpression, findMissingDelegatedHandlers } from "./delegation.js";
 import {
   getInitialTemplateData,
   mergeWithDefaults,
   ensureYearStructureForState,
   upsertDailyNavSnapshot
 } from "./state.js";
+import {
+  initLiveNumberInputs,
+  syncNumInputs,
+  buildCSV,
+  isPrivacyMode,
+  setPrivacyMode
+} from "./format.js";
 import {
   getEmitenColorFromHoldings,
   getJakartaTimeInfo,
@@ -13,15 +21,10 @@ import {
   loadInitialState,
   saveStateToLocalStorage,
   createCloudSyncController,
-  initLiveNumberInputs,
-  syncNumInputs,
   recordBackupTimestamp,
   getBackupReminderStatus,
   encryptBackupPayload,
-  decryptBackupPayload,
-  buildCSV,
-  isPrivacyMode,
-  setPrivacyMode
+  decryptBackupPayload
 } from "./storage.js";
 import {
   formatUnixMarketDateWIB,
@@ -54,13 +57,15 @@ function invalidateRenderCache() {
 
 function renderIconsIn(rootEl = null) {
   if (!window.lucide || typeof window.lucide.createIcons !== "function") return;
+  const isScoped = rootEl instanceof HTMLElement;
+  if (isScoped && !rootEl.querySelector("i[data-lucide]")) return;
   try {
-    if (rootEl instanceof HTMLElement) {
-      const hasUnrendered = rootEl.querySelector("i[data-lucide]");
-      if (!hasUnrendered) return;
+    // Attempt scoped scan first; fall back to full scan if this Lucide build ignores `root`
+    window.lucide.createIcons(isScoped ? { root: rootEl } : undefined);
+    if (isScoped && rootEl.querySelector("i[data-lucide]")) {
+      window.lucide.createIcons();
     }
-    window.lucide.createIcons();
-  } catch (e) {
+  } catch {
     window.lucide.createIcons();
   }
 }
@@ -790,89 +795,8 @@ function setupModalAccessibility() {
 }
 
 // =========================================================================
-// 7. CSP-SAFE GLOBAL EVENT DELEGATION (Replaces Inline onclick/onchange/etc.)
+// 7. CSP-SAFE GLOBAL EVENT DELEGATION (Allowlisted via ./delegation.js)
 // =========================================================================
-function parseDelegatedArgs(rawArgsStr, targetEl, eventObj) {
-  const s = String(rawArgsStr || "").trim();
-  if (!s) return [];
-  if (s === "event") return [eventObj];
-  if (s === "this.value") return [targetEl.value];
-  if (s === "this.checked") return [Boolean(targetEl.checked)];
-  if (s === "{ force: true }") return [{ force: true }];
-
-  // Comma-separated arguments outside quotes
-  const parts = [];
-  let cur = "";
-  let inQuote = null;
-  for (let i = 0; i < s.length; i++) {
-    const ch = s[i];
-    if ((ch === "'" || ch === '"') && (i === 0 || s[i - 1] !== "\\")) {
-      if (inQuote === ch) inQuote = null;
-      else if (!inQuote) inQuote = ch;
-      cur += ch;
-    } else if (ch === "," && !inQuote) {
-      parts.push(cur.trim());
-      cur = "";
-    } else {
-      cur += ch;
-    }
-  }
-  if (cur.trim()) parts.push(cur.trim());
-
-  return parts.map((tok) => {
-    if (tok === "this.value") return targetEl.value;
-    if (tok === "this.checked") return Boolean(targetEl.checked);
-    if (tok === "event") return eventObj;
-    if (tok === "true") return true;
-    if (tok === "false") return false;
-    if ((tok.startsWith("'") && tok.endsWith("'")) || (tok.startsWith('"') && tok.endsWith('"'))) {
-      return tok.slice(1, -1);
-    }
-    const num = Number(tok);
-    return Number.isFinite(num) ? num : tok;
-  });
-}
-
-function executeDelegatedExpression(expr, targetEl, eventObj) {
-  if (!expr) return;
-  const statements = String(expr)
-    .split(";")
-    .map((st) => st.trim())
-    .filter(Boolean);
-
-  for (const stmt of statements) {
-    if (stmt === "try{this.showPicker()}catch(e){}") {
-      try {
-        if (typeof targetEl.showPicker === "function") targetEl.showPicker();
-      } catch {
-        // Ignore if showPicker is restricted
-      }
-      continue;
-    }
-    if (stmt === "this.value = this.value.toUpperCase()") {
-      if (typeof targetEl.value === "string") {
-        targetEl.value = targetEl.value.toUpperCase();
-      }
-      continue;
-    }
-    if (stmt === "this.dataset.userPicked='1'" || stmt === 'this.dataset.userPicked="1"') {
-      if (targetEl?.dataset) targetEl.dataset.userPicked = "1";
-      continue;
-    }
-
-    const callMatch = stmt.match(/^([a-zA-Z0-9_]+)\((.*)\)$/);
-    if (callMatch) {
-      const fnName = callMatch[1];
-      const argsStr = callMatch[2];
-      const fn = window[fnName];
-      if (typeof fn === "function") {
-        const args = parseDelegatedArgs(argsStr, targetEl, eventObj);
-        fn.apply(window, args);
-      }
-    }
-  }
-}
-
 let delegatedEventsInitialized = false;
 function setupDelegatedEvents() {
   if (delegatedEventsInitialized) return;
@@ -935,6 +859,10 @@ function initApp() {
   });
 
   setupDelegatedEvents();
+  const missingActions = findMissingDelegatedHandlers(window);
+  if (missingActions.length > 0) {
+    console.warn("[Delegation] Missing handlers for allowlisted actions:", missingActions);
+  }
   setupModalAccessibility();
   initLiveNumberInputs();
   updateBackupReminderUI();

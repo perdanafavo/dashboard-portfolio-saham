@@ -9,9 +9,9 @@ import {
   formatPct,
   colorClass,
   escapeHTML,
-  getTodayISO,
   getNumInput
-} from "../storage.js";
+} from "../format.js";
+import { getTodayISO } from "../storage.js";
 
 export function createJournalUI(ctx) {
   function openManualJournalModal() {

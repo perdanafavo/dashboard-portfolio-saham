@@ -26,15 +26,17 @@
   <link rel="stylesheet" href="./css/tailwind.min.css" />
   <link rel="stylesheet" href="./css/styles.css" />
 
-  <!-- Chart.js for Interactive Financial Visualizations (Pinned + SRI) -->
+  <!-- Chart.js for Interactive Financial Visualizations (Pinned + SRI, Deferred) -->
   <script
+    defer
     src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"
     integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt"
     crossorigin="anonymous"
   ></script>
 
-  <!-- Lucide Icons (Pinned + SRI) -->
+  <!-- Lucide Icons (Pinned + SRI, Deferred) -->
   <script
+    defer
     src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"
     integrity="sha384-ieG+IKD0d/ZPXyCBTMVAbqsQdns8QGJR/e26WMw7M4fkaI/rHcS/YIoi+ah9WGge"
     crossorigin="anonymous"
@@ -42,12 +44,15 @@
 
   <!-- Preload Native ES Modules to Flatten Initial Network Waterfall -->
   <link rel="modulepreload" href="./js/app.js" />
+  <link rel="modulepreload" href="./js/delegation.js" />
   <link rel="modulepreload" href="./js/nav-engine.js" />
   <link rel="modulepreload" href="./js/state.js" />
+  <link rel="modulepreload" href="./js/format.js" />
   <link rel="modulepreload" href="./js/storage.js" />
   <link rel="modulepreload" href="./js/market.js" />
   <link rel="modulepreload" href="./js/charts.js" />
   <link rel="modulepreload" href="./js/ui/portfolio.js" />
+  <link rel="modulepreload" href="./js/ui/portfolio-modals.js" />
   <link rel="modulepreload" href="./js/ui/dividends.js" />
   <link rel="modulepreload" href="./js/ui/mutations.js" />
   <link rel="modulepreload" href="./js/ui/analytics.js" />

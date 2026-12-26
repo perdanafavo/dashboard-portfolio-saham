@@ -2,7 +2,7 @@
 // CHART.JS HELPERS & SHARED CHART RENDERERS (./js/charts.js)
 // =========================================================================
 
-import { formatNum, formatIDR, formatPct, colorClass } from "./storage.js";
+import { formatNum, formatIDR, formatPct, colorClass } from "./format.js";
 
 export const CHART_FONT_FAMILY = "'Plus Jakarta Sans', system-ui, sans-serif";
 

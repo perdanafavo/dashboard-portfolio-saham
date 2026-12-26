@@ -3,7 +3,7 @@
 // Strategy: Network-First with Cache Fallback for local static assets
 // =========================================================================
 
-const CACHE_NAME = "portfolio-nav-cache-v2";
+const CACHE_NAME = "portfolio-nav-cache-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -12,12 +12,15 @@ const CORE_ASSETS = [
   "./css/tailwind.min.css",
   "./css/styles.css",
   "./js/app.js",
+  "./js/delegation.js",
   "./js/nav-engine.js",
   "./js/state.js",
+  "./js/format.js",
   "./js/storage.js",
   "./js/market.js",
   "./js/charts.js",
   "./js/ui/portfolio.js",
+  "./js/ui/portfolio-modals.js",
   "./js/ui/dividends.js",
   "./js/ui/mutations.js",
   "./js/ui/analytics.js",
@@ -71,17 +74,32 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Cache-First for immutable version-pinned CDNs & fonts; Network-First for local static files (prevents zero-build version skew)
+  const isImmutableCdn =
+    (url.hostname === "cdn.jsdelivr.net" && url.pathname.includes("@")) ||
+    url.hostname === "fonts.gstatic.com" ||
+    url.hostname === "fonts.googleapis.com";
+
+  if (isImmutableCdn) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const cloned = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, cloned)).catch(() => {});
+          }
+          return networkResponse;
+        });
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     fetch(request)
       .then((networkResponse) => {
-        if (
-          networkResponse &&
-          networkResponse.status === 200 &&
-          (url.origin === self.location.origin ||
-            url.hostname.includes("jsdelivr.net") ||
-            url.hostname.includes("unpkg.com") ||
-            url.hostname.includes("fonts.gstatic.com"))
-        ) {
+        if (networkResponse && networkResponse.status === 200 && url.origin === self.location.origin) {
           const cloned = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, cloned)).catch(() => {});
         }
