@@ -400,11 +400,22 @@ export function createDividendsUI(ctx) {
     const canvas = document.getElementById("chart-dividend-actual");
     const subEl = document.getElementById("div-actual-chart-sub");
     const recapEl = document.getElementById("div-annual-recap-container");
+    const summaryStripEl = document.getElementById("div-annual-summary-strip");
 
     const byYear = {};
+    const byTickerTotal = {};
+    const byTickerYear = {};
+    let allTimeTotal = 0;
+
     state.dividends.forEach((d) => {
+      const amt = Math.max(0, Number(d.amount) || 0);
       const yr = String(d.date || "").slice(0, 4) || selectedYear;
-      byYear[yr] = (byYear[yr] || 0) + (Number(d.amount) || 0);
+      const tk = String(d.ticker || "LAINNYA").toUpperCase().trim() || "LAINNYA";
+      allTimeTotal += amt;
+      byYear[yr] = (byYear[yr] || 0) + amt;
+      byTickerTotal[tk] = (byTickerTotal[tk] || 0) + amt;
+      if (!byTickerYear[tk]) byTickerYear[tk] = {};
+      byTickerYear[tk][yr] = (byTickerYear[tk][yr] || 0) + amt;
     });
 
     if (recapEl) {
@@ -422,35 +433,95 @@ export function createDividendsUI(ctx) {
 
     if (canvas) {
       if (mode === "ANNUAL") {
-        if (subEl) subEl.textContent = "Akumulasi dividen cair per tahun (Multi-Tahun)";
+        if (subEl) subEl.textContent = "Akumulasi dividen cair per tahun & kontribusi emiten (Multi-Tahun)";
         const yrs = Object.keys(byYear).sort((a, b) => Number(a) - Number(b));
+        const sortedTickers = Object.entries(byTickerTotal)
+          .filter(([, tot]) => tot > 0)
+          .sort((a, b) => b[1] - a[1]);
+
+        if (summaryStripEl) {
+          if (yrs.length > 0 && allTimeTotal > 0 && sortedTickers.length > 0) {
+            const avgPerYr = allTimeTotal / yrs.length;
+            const peakEntry = Object.entries(byYear).sort((a, b) => b[1] - a[1])[0];
+            const [topTicker, topAmt] = sortedTickers[0];
+            const topSharePct = (topAmt / allTimeTotal) * 100;
+            summaryStripEl.innerHTML = `
+              <span>Total: <strong class="text-slate-800 dark:text-[#EEF2F6]">${formatCompactIDR(allTimeTotal)}</strong></span>
+              <span class="text-slate-300 dark:text-white/20">&bull;</span>
+              <span>Rata-rata /thn: <strong class="text-slate-800 dark:text-[#EEF2F6]">${formatCompactIDR(avgPerYr)}</strong></span>
+              <span class="text-slate-300 dark:text-white/20">&bull;</span>
+              <span>Tahun Puncak: <strong class="text-[#10B981]">&#8599; ${escapeHTML(peakEntry[0])}</strong></span>
+              <span class="text-slate-300 dark:text-white/20">&bull;</span>
+              <span>Top Kontributor: <strong class="text-slate-800 dark:text-[#EEF2F6]">${escapeHTML(topTicker)} ${formatNum(topSharePct, 1)}%</strong></span>
+            `;
+            summaryStripEl.classList.remove("hidden");
+          } else {
+            summaryStripEl.classList.add("hidden");
+          }
+        }
+
+        const topTickers = sortedTickers.slice(0, 7).map(([tk]) => tk);
+        const otherTickers = sortedTickers.slice(7).map(([tk]) => tk);
+
+        let datasets = [];
+        if (yrs.length > 0 && topTickers.length > 0) {
+          datasets = topTickers.map((tk) => ({
+            label: tk,
+            data: yrs.map((y) => byTickerYear[tk]?.[y] || 0),
+            backgroundColor: getEmitenColor(tk),
+            borderRadius: 3,
+            stack: "div-annual"
+          }));
+          if (otherTickers.length > 0) {
+            datasets.push({
+              label: "Lainnya",
+              data: yrs.map((y) => otherTickers.reduce((sum, tk) => sum + (byTickerYear[tk]?.[y] || 0), 0)),
+              backgroundColor: "#94a3b8",
+              borderRadius: 3,
+              stack: "div-annual"
+            });
+          }
+        } else {
+          datasets = [
+            {
+              label: "Dividen Cair Tahunan (Rp)",
+              data: [0],
+              backgroundColor: "#6366f1",
+              borderRadius: 6,
+              stack: "div-annual"
+            }
+          ];
+        }
+
         updateOrCreateChart("divActual", canvas, {
           type: "bar",
           data: {
             labels: yrs.length > 0 ? yrs : [selectedYear],
-            datasets: [
-              {
-                label: "Dividen Cair Tahunan (Rp)",
-                data: yrs.length > 0 ? yrs.map((y) => byYear[y]) : [0],
-                backgroundColor: "#6366f1",
-                borderRadius: 6
-              }
-            ]
+            datasets
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-              x: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } }, grid: { display: false } },
-              y: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatCompactIDR(v) }, grid: { color: getChartGridColor() } }
+              x: { stacked: true, ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } }, grid: { display: false } },
+              y: { stacked: true, ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatCompactIDR(v) }, grid: { color: getChartGridColor() } }
             },
             plugins: {
               legend: { labels: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, boxWidth: 10 } },
-              tooltip: { callbacks: { label: (tooltipCtx) => ` ${tooltipCtx.dataset.label}: ${formatIDR(tooltipCtx.raw)}` } }
+              tooltip: {
+                callbacks: {
+                  label: (tooltipCtx) => {
+                    const val = Number(tooltipCtx.raw) || 0;
+                    if (val <= 0 && datasets.length > 1) return null;
+                    return ` ${tooltipCtx.dataset.label}: ${formatIDR(val)}`;
+                  }
+                }
+              }
             }
           }
         });
       } else {
+        if (summaryStripEl) summaryStripEl.classList.add("hidden");
         if (subEl) subEl.textContent = `Realisasi aktual vs estimasi proyeksi bulanan (${selectedYear})`;
         const moActual = new Array(12).fill(0);
         state.dividends
@@ -495,8 +566,8 @@ export function createDividendsUI(ctx) {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-              x: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 } }, grid: { display: false } },
-              y: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatCompactIDR(v) }, grid: { color: getChartGridColor() } }
+              x: { stacked: false, ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 } }, grid: { display: false } },
+              y: { stacked: false, ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatCompactIDR(v) }, grid: { color: getChartGridColor() } }
             },
             plugins: {
               legend: { labels: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, boxWidth: 10 } },

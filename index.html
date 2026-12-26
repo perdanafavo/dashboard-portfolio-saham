@@ -549,7 +549,13 @@
       <!-- Bottom Row: Asset Allocation Doughnut & Benchmark Comparison -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 text-left">
         <div class="lg:col-span-5 rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-5">
-          <h3 class="text-sm font-bold tracking-tight text-slate-900 dark:text-[#EEF2F6] mb-0.5">Alokasi Aset (Valuasi Saat Ini)</h3>
+          <div class="flex items-start justify-between gap-2 mb-0.5">
+            <h3 class="text-sm font-bold tracking-tight text-slate-900 dark:text-[#EEF2F6]">Alokasi Aset (Valuasi Saat Ini)</h3>
+            <div class="inline-flex items-center gap-1 shrink-0" role="group" aria-label="Mode tampilan alokasi">
+              <button type="button" data-alloc-mode="emiten" data-onclick="setAllocationViewMode('emiten')" aria-pressed="true" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors">Emiten</button>
+              <button type="button" data-alloc-mode="sector" data-onclick="setAllocationViewMode('sector')" aria-pressed="false" class="px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">Sektor</button>
+            </div>
+          </div>
           <p class="text-xs text-slate-500 dark:text-[#8E9BA8] mb-4">Proporsi saham & kas terhadap total portofolio</p>
           <div class="relative h-56 w-full">
             <canvas id="chart-allocation"></canvas>
@@ -858,6 +864,7 @@
                 <option value="ANNUAL">Rekap Tahunan (Multi-Tahun)</option>
               </select>
             </div>
+            <div id="div-annual-summary-strip" class="hidden mb-3 px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.06] flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-sans tabular-nums text-slate-600 dark:text-[#8E9BA8]"></div>
             <div class="relative h-56 w-full">
               <canvas id="chart-dividend-actual"></canvas>
             </div>
@@ -1192,7 +1199,7 @@
       </div>
 
       <!-- All-Time Gain & Multi-Year CAGR Summary Strip -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="analytics-alltime-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5">
           <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">All-Time Capital Gain (Exc. Dividen)</div>
           <div id="ana-alltime-capgain" class="text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 text-slate-900 dark:text-[#EEF2F6]">Rp 0</div>
@@ -1212,6 +1219,11 @@
           <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">CAGR Alpha vs IHSG</div>
           <div id="ana-alltime-alpha" class="text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 text-slate-900 dark:text-[#EEF2F6]">0,00%</div>
           <div id="ana-alltime-alpha-sub" class="text-xs font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-1">IHSG CAGR: 0,00% / thn</div>
+        </div>
+        <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5">
+          <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">Max Drawdown</div>
+          <div id="ana-max-drawdown" class="text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 text-slate-400 dark:text-[#8E9BA8]">—</div>
+          <div id="ana-max-drawdown-sub" class="text-xs font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-1">Butuh ≥2 data historis</div>
         </div>
       </div>
 
@@ -1275,14 +1287,21 @@
             </div>
             <p class="text-xs text-slate-500 dark:text-[#8E9BA8] mt-0.5">Rekam jejak harian nilai unit penyertaan (netral terhadap top up &amp; withdraw)</p>
           </div>
-          <div class="flex items-center gap-1.5" role="group" aria-label="Rentang waktu kurva NAV">
-            <button type="button" data-nav-range="30D" aria-pressed="false" data-onclick="setNavHistoryRange('30D')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">30H</button>
-            <button type="button" data-nav-range="90D" aria-pressed="false" data-onclick="setNavHistoryRange('90D')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">90H</button>
-            <button type="button" data-nav-range="1Y" aria-pressed="false" data-onclick="setNavHistoryRange('1Y')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">1T</button>
-            <button type="button" data-nav-range="ALL" aria-pressed="true" data-onclick="setNavHistoryRange('ALL')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors">Semua</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1" role="group" aria-label="Mode kurva NAV">
+              <button type="button" data-nav-mode="nav" aria-pressed="true" data-onclick="setNavHistoryMode('nav')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors">NAV</button>
+              <button type="button" data-nav-mode="indexed" aria-pressed="false" data-onclick="setNavHistoryMode('indexed')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">% vs IHSG</button>
+            </div>
+            <div class="flex items-center gap-1" role="group" aria-label="Rentang waktu kurva NAV">
+              <button type="button" data-nav-range="30D" aria-pressed="false" data-onclick="setNavHistoryRange('30D')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">30H</button>
+              <button type="button" data-nav-range="90D" aria-pressed="false" data-onclick="setNavHistoryRange('90D')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">90H</button>
+              <button type="button" data-nav-range="1Y" aria-pressed="false" data-onclick="setNavHistoryRange('1Y')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors">1T</button>
+              <button type="button" data-nav-range="ALL" aria-pressed="true" data-onclick="setNavHistoryRange('ALL')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors">Semua</button>
+            </div>
           </div>
         </div>
         <p id="nav-history-empty-note" class="hidden text-xs text-slate-500 dark:text-[#8E9BA8] px-3.5 py-3 rounded-lg bg-slate-100/80 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.06] leading-relaxed"></p>
+        <p id="nav-history-ihsg-note" class="hidden text-xs text-amber-600 dark:text-amber-400 px-3 py-2 mb-3 rounded-lg bg-amber-500/10 border border-amber-500/20 leading-relaxed"></p>
         <div id="nav-history-canvas-wrap" class="relative h-64 w-full">
           <canvas id="chart-nav-history"></canvas>
         </div>
@@ -1635,9 +1654,28 @@
             <input type="text" id="buy-ticker" required maxlength="6" placeholder="Contoh: ADRO" data-oninput="this.value = this.value.toUpperCase(); updateBuyPreview()" class="modal-input font-sans font-bold uppercase" />
           </div>
           <div>
-            <label for="buy-name" class="modal-label">Sektor / Nama</label>
-            <input type="text" id="buy-name" placeholder="Energi / Pertambangan" class="modal-input font-normal" />
+            <label for="buy-name" class="modal-label">Nama Perusahaan</label>
+            <input type="text" id="buy-name" placeholder="Alamtri Resources Tbk" class="modal-input font-normal" />
           </div>
+        </div>
+
+        <div>
+          <label for="buy-sector" class="modal-label">Sektor IDX-IC <span class="font-normal text-slate-400 dark:text-[#8E9BA8]">(opsional, otomatis dari preset jika kosong)</span></label>
+          <input type="text" id="buy-sector" list="idx-sector-list" maxlength="80" placeholder="Contoh: Keuangan, Energi, Infrastruktur" class="modal-input font-normal" />
+          <datalist id="idx-sector-list">
+            <option value="Keuangan"></option>
+            <option value="Energi"></option>
+            <option value="Infrastruktur"></option>
+            <option value="Konsumer Non-Primer"></option>
+            <option value="Konsumer Primer"></option>
+            <option value="Perindustrian"></option>
+            <option value="Bahan Baku"></option>
+            <option value="Kesehatan"></option>
+            <option value="Teknologi"></option>
+            <option value="Properti & Real Estat"></option>
+            <option value="Transportasi & Logistik"></option>
+            <option value="Lainnya"></option>
+          </datalist>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -2065,9 +2103,15 @@
           </div>
         </div>
 
-        <div>
-          <label for="edit-holding-target-weight" class="modal-label">Target Alokasi Portofolio (%) <span class="font-normal text-slate-400 dark:text-[#8E9BA8]">(opsional, 0–100%)</span></label>
-          <input type="text" inputmode="decimal" data-num-input="dec" data-num-decimals="2" id="edit-holding-target-weight" placeholder="0" class="modal-input" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-holding-sector" class="modal-label">Sektor IDX-IC <span class="font-normal text-slate-400 dark:text-[#8E9BA8]">(opsional)</span></label>
+            <input type="text" id="edit-holding-sector" list="idx-sector-list" maxlength="80" placeholder="Otomatis dari preset" class="modal-input font-normal" />
+          </div>
+          <div>
+            <label for="edit-holding-target-weight" class="modal-label">Target Alokasi (%) <span class="font-normal text-slate-400 dark:text-[#8E9BA8]">(0–100%)</span></label>
+            <input type="text" inputmode="decimal" data-num-input="dec" data-num-decimals="2" id="edit-holding-target-weight" placeholder="0" class="modal-input" />
+          </div>
         </div>
 
         <label class="flex items-start gap-2 text-xs font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer select-none pt-0.5">

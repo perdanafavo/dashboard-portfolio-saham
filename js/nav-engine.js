@@ -478,3 +478,184 @@ export function computeStockSplit(holding, oldRatio, newRatio, payouts = []) {
     newPayouts
   };
 }
+
+/**
+ * Compute Max Drawdown and Current Drawdown from daily navHistory (>= 5 valid points)
+ * or fallback to chained YTD monthlyHistoryByYear (>= 2 valid points).
+ * @param {Array} navHistory
+ * @param {object} monthlyHistoryByYear
+ */
+export function computeDrawdownMetrics(navHistory, monthlyHistoryByYear) {
+  const calcFromSeries = (points, source, initialPeak = -Infinity, initialPeakDate = null) => {
+    let peak = initialPeak;
+    let peakDate = initialPeakDate;
+    let maxDrawdownPct = 0;
+    let maxPeakDate = null;
+    let troughDate = null;
+    let currentDrawdownPct = 0;
+
+    for (const pt of points) {
+      const val = pt.value;
+      if (val > peak) {
+        peak = val;
+        peakDate = pt.date;
+      }
+      const dd = peak > 0 ? ((val - peak) / peak) * 100 : 0;
+      if (dd < maxDrawdownPct) {
+        maxDrawdownPct = dd;
+        maxPeakDate = peakDate;
+        troughDate = pt.date;
+      }
+      currentDrawdownPct = dd;
+    }
+
+    const cleanMax = Math.abs(maxDrawdownPct) < 1e-12 ? 0 : maxDrawdownPct;
+    const cleanCur = Math.abs(currentDrawdownPct) < 1e-12 ? 0 : currentDrawdownPct;
+    return {
+      maxDrawdownPct: cleanMax,
+      currentDrawdownPct: cleanCur,
+      peakDate: cleanMax < 0 ? maxPeakDate : null,
+      troughDate: cleanMax < 0 ? troughDate : null,
+      source,
+      sampleCount: points.length
+    };
+  };
+
+  const validDaily = Array.isArray(navHistory)
+    ? navHistory
+        .filter((item) => item && typeof item === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "")) && Number.isFinite(Number(item.nav)) && Number(item.nav) > 0)
+        .map((item) => ({ date: String(item.date), value: Number(item.nav) }))
+        .sort((a, b) => a.date.localeCompare(b.date))
+    : [];
+
+  if (validDaily.length >= 5) {
+    return calcFromSeries(validDaily, "daily");
+  }
+
+  const monthlyPoints = [];
+  if (monthlyHistoryByYear && typeof monthlyHistoryByYear === "object") {
+    const years = Object.keys(monthlyHistoryByYear)
+      .map((k) => Number(k))
+      .filter((y) => Number.isFinite(y) && y >= 2000)
+      .sort((a, b) => a - b);
+
+    let yearBase = 100;
+    for (const yr of years) {
+      const rows = Array.isArray(monthlyHistoryByYear[yr]) ? monthlyHistoryByYear[yr] : [];
+      const sortedRows = [...rows].sort((a, b) => (Number(a?.monthIndex) || 0) - (Number(b?.monthIndex) || 0));
+      let lastYearEndIdx = null;
+      for (const row of sortedRows) {
+        if (!row || row.portfolio === null || row.portfolio === undefined || row.portfolio === "") continue;
+        const ytd = Number(row.portfolio);
+        if (!Number.isFinite(ytd)) continue;
+        const idxVal = yearBase * Math.max(0, 1 + ytd / 100);
+        const mIdx = Math.max(0, Math.min(11, Math.round(Number(row.monthIndex) || 0)));
+        monthlyPoints.push({
+          date: `${yr}-${String(mIdx + 1).padStart(2, "0")}`,
+          value: idxVal
+        });
+        lastYearEndIdx = idxVal;
+      }
+      if (lastYearEndIdx !== null && lastYearEndIdx > 0) {
+        yearBase = lastYearEndIdx;
+      }
+    }
+  }
+
+  if (monthlyPoints.length >= 2) {
+    const firstYear = monthlyPoints[0].date.slice(0, 4);
+    return calcFromSeries(monthlyPoints, "monthly", 100, `${firstYear}-00`);
+  }
+
+  return {
+    maxDrawdownPct: null,
+    currentDrawdownPct: null,
+    peakDate: null,
+    troughDate: null,
+    source: "none",
+    sampleCount: Math.max(validDaily.length, monthlyPoints.length)
+  };
+}
+
+/**
+ * Normalize NAV and IHSG series to 0% from the first valid point in range.
+ * @param {Array} rows
+ */
+export function buildIndexedComparisonSeries(rows) {
+  const valid = Array.isArray(rows)
+    ? rows.filter((r) => r && typeof r === "object" && Number.isFinite(Number(r.nav)) && Number(r.nav) > 0)
+    : [];
+
+  if (valid.length === 0) {
+    return {
+      labels: [],
+      navPctSeries: [],
+      ihsgPctSeries: [],
+      latestNavPct: null,
+      latestIhsgPct: null,
+      alphaPct: null,
+      hasEnoughIhsg: false
+    };
+  }
+
+  const baseNav = Number(valid[0].nav);
+  let baseIhsg = null;
+  let firstIhsgIdx = -1;
+  let lastIhsgIdx = -1;
+  let ihsgCount = 0;
+  for (let i = 0; i < valid.length; i++) {
+    const val = Number(valid[i].ihsg);
+    if (Number.isFinite(val) && val > 0) {
+      if (baseIhsg === null) {
+        baseIhsg = val;
+        firstIhsgIdx = i;
+      }
+      lastIhsgIdx = i;
+      ihsgCount++;
+    }
+  }
+
+  const labels = [];
+  const navPctSeries = [];
+  const ihsgPctSeries = [];
+  let lastValidIhsgPct = null;
+
+  for (const r of valid) {
+    labels.push(String(r.date || ""));
+    const navPct = Number((((Number(r.nav) - baseNav) / baseNav) * 100).toFixed(4));
+    navPctSeries.push(Math.abs(navPct) < 1e-12 ? 0 : navPct);
+
+    const ihsgVal = Number(r.ihsg);
+    if (baseIhsg !== null && Number.isFinite(ihsgVal) && ihsgVal > 0) {
+      const pct = Number((((ihsgVal - baseIhsg) / baseIhsg) * 100).toFixed(4));
+      const cleanPct = Math.abs(pct) < 1e-12 ? 0 : pct;
+      ihsgPctSeries.push(cleanPct);
+      lastValidIhsgPct = cleanPct;
+    } else {
+      ihsgPctSeries.push(null);
+    }
+  }
+
+  const hasEnoughIhsg = ihsgCount >= 2;
+  const latestNavPct = navPctSeries[navPctSeries.length - 1];
+  const latestIhsgPct = hasEnoughIhsg ? lastValidIhsgPct : null;
+  let alphaPct = null;
+  if (hasEnoughIhsg && firstIhsgIdx >= 0 && lastIhsgIdx >= firstIhsgIdx && latestIhsgPct !== null) {
+    const navStart = Number(valid[firstIhsgIdx].nav);
+    const navEnd = Number(valid[lastIhsgIdx].nav);
+    const navOverlapPct = navStart > 0 ? ((navEnd - navStart) / navStart) * 100 : null;
+    if (navOverlapPct !== null) {
+      alphaPct = Number((navOverlapPct - latestIhsgPct).toFixed(4));
+    }
+  }
+
+  return {
+    labels,
+    navPctSeries,
+    ihsgPctSeries,
+    latestNavPct,
+    latestIhsgPct,
+    alphaPct,
+    hasEnoughIhsg
+  };
+}

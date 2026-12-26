@@ -43,6 +43,38 @@ export const DIVIDEND_PRESETS = {
   SIDO: { payouts: [{ month: 4, dps: 18 }, { month: 10, dps: 18 }] }
 };
 
+export const SECTOR_PRESETS = {
+  BBRI: "Keuangan",
+  BMRI: "Keuangan",
+  BBCA: "Keuangan",
+  BBNI: "Keuangan",
+  BJTM: "Keuangan",
+  BJBR: "Keuangan",
+  BNGA: "Keuangan",
+  NISP: "Keuangan",
+  TLKM: "Infrastruktur",
+  INDF: "Konsumer Non-Primer",
+  ICBP: "Konsumer Non-Primer",
+  SIDO: "Konsumer Non-Primer",
+  ASII: "Perindustrian",
+  UNTR: "Perindustrian",
+  ADRO: "Energi",
+  ITMG: "Energi",
+  PTBA: "Energi",
+  PGAS: "Energi"
+};
+
+export function resolveHoldingSector(holding) {
+  if (!holding || typeof holding !== "object") return "Lainnya";
+  const custom = typeof holding.sector === "string" ? holding.sector.trim() : "";
+  if (custom) return custom;
+  const ticker = String(holding.ticker || "").toUpperCase().trim();
+  if (ticker && Object.prototype.hasOwnProperty.call(SECTOR_PRESETS, ticker)) {
+    return SECTOR_PRESETS[ticker];
+  }
+  return "Lainnya";
+}
+
 export const TEMPLATE_DEFAULT_PRICES = {
   BBRI: 3050,
   BMRI: 3900,
@@ -335,7 +367,7 @@ export function mergeWithDefaults(raw, fallbackDate = getDefaultTodayWIB()) {
         id: sanitizeId(h.id, `h-${ticker || "item"}-${idx}-${Date.now()}`),
         ticker,
         name: String(h.name || h.companyName || (ticker ? `${ticker} Tbk` : "Emiten")).slice(0, 120),
-        sector: h.sector ? String(h.sector).slice(0, 80) : undefined,
+        sector: h.sector && String(h.sector).trim() ? String(h.sector).trim().slice(0, 80) : undefined,
         shares,
         avgPrice,
         currentPrice,

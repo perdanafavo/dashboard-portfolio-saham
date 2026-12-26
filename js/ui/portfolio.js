@@ -1,4 +1,5 @@
 import { computeRebalancePlan, computeBuyOnlyDCAPlan } from "../nav-engine.js";
+import { resolveHoldingSector } from "../state.js";
 import {
   formatNum,
   formatIDR,
@@ -37,9 +38,22 @@ export function createPortfolioUI(ctx) {
   // Ephemeral UI state for Portfolio Table Search, Filter & Sort (does not mutate localStorage order)
   let searchQuery = "";
   let statusFilter = "all";
+  let allocationViewMode = "emiten";
   let dcaBudget = 0;
   let sortField = null;
   let sortDir = "desc";
+
+  window.setAllocationViewMode = function (mode) {
+    allocationViewMode = mode === "sector" ? "sector" : "emiten";
+    document.querySelectorAll("[data-alloc-mode]").forEach((btn) => {
+      const active = btn.getAttribute("data-alloc-mode") === allocationViewMode;
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.className = active
+        ? "px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors"
+        : "px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors";
+    });
+    renderAllocationChartShared({ charts, state: getState(), getEmitenColor, mode: allocationViewMode }, computeMetrics());
+  };
 
   window.onPortfolioSearchInput = function (val) {
     searchQuery = String(val || "").trim().toLowerCase();
@@ -224,7 +238,7 @@ export function createPortfolioUI(ctx) {
     }
 
     renderPortfolioTableRows(m);
-    renderAllocationChartShared({ charts, state, getEmitenColor }, m);
+    renderAllocationChartShared({ charts, state, getEmitenColor, mode: allocationViewMode }, m);
     renderBenchmarkBarsShared({ state }, m);
     renderPortfolioDividendRecap(m);
     renderRebalancingPanel(m);
@@ -279,7 +293,7 @@ export function createPortfolioUI(ctx) {
 
     let displayedHoldings = state.holdings.filter((h) => {
       if (searchQuery) {
-        const haystack = `${h.ticker || ""} ${h.name || ""} ${h.sector || ""}`.toLowerCase();
+        const haystack = `${h.ticker || ""} ${h.name || ""} ${resolveHoldingSector(h)}`.toLowerCase();
         if (!haystack.includes(searchQuery)) return false;
       }
       if (statusFilter !== "all") {

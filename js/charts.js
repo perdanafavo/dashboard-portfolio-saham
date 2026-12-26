@@ -3,6 +3,7 @@
 // =========================================================================
 
 import { formatNum, formatIDR, formatPct, colorClass } from "./format.js";
+import { EMITEN_PALETTE, resolveHoldingSector } from "./state.js";
 
 export const CHART_FONT_FAMILY = "'Plus Jakarta Sans', system-ui, sans-serif";
 
@@ -45,7 +46,7 @@ export function upsertChart(charts, key, canvas, config) {
   return instance;
 }
 
-export function renderAllocationChart({ charts, state, getEmitenColor }, m) {
+export function renderAllocationChart({ charts, state, getEmitenColor, mode = "emiten" }, m) {
   const canvas = document.getElementById("chart-allocation");
   if (!canvas) return;
 
@@ -55,11 +56,27 @@ export function renderAllocationChart({ charts, state, getEmitenColor }, m) {
   const colors = isEmpty ? ["#475569"] : ["#64748b"];
 
   if (!isEmpty) {
-    state.holdings.forEach((h) => {
-      labels.push(h.ticker);
-      data.push(Number(h.shares) * Number(h.currentPrice));
-      colors.push(getEmitenColor(h.ticker));
-    });
+    if (mode === "sector") {
+      const sectorTotals = new Map();
+      for (const h of state.holdings) {
+        const val = (Number(h.shares) || 0) * (Number(h.currentPrice) || 0);
+        if (val <= 0) continue;
+        const sec = resolveHoldingSector(h);
+        sectorTotals.set(sec, (sectorTotals.get(sec) || 0) + val);
+      }
+      const sortedSectors = Array.from(sectorTotals.entries()).sort((a, b) => b[1] - a[1]);
+      sortedSectors.forEach(([sec, val], idx) => {
+        labels.push(sec);
+        data.push(val);
+        colors.push(sec === "Lainnya" ? "#94a3b8" : EMITEN_PALETTE[idx % EMITEN_PALETTE.length]);
+      });
+    } else {
+      state.holdings.forEach((h) => {
+        labels.push(h.ticker);
+        data.push(Number(h.shares) * Number(h.currentPrice));
+        colors.push(getEmitenColor(h.ticker));
+      });
+    }
   }
 
   upsertChart(charts, "allocation", canvas, {

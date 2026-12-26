@@ -5,9 +5,11 @@ import {
   computeAllTimeMetrics,
   computeRebalancePlan,
   computeBuyOnlyDCAPlan,
-  computeStockSplit
+  computeStockSplit,
+  computeDrawdownMetrics,
+  buildIndexedComparisonSeries
 } from "../js/nav-engine.js";
-import { getInitialTemplateData, mergeWithDefaults, upsertDailyNavSnapshot, mergeDividendPayouts, resolveRolloverMonthIndex, filterNavHistoryByRange } from "../js/state.js";
+import { getInitialTemplateData, mergeWithDefaults, upsertDailyNavSnapshot, mergeDividendPayouts, resolveRolloverMonthIndex, filterNavHistoryByRange, SECTOR_PRESETS, resolveHoldingSector } from "../js/state.js";
 import {
   parseIDNumber,
   formatIDInputValue,
@@ -643,6 +645,138 @@ describe("Seam 14: filterNavHistoryByRange()", () => {
       1,
       "falls back to latest valid point"
     );
+  });
+});
+
+// =========================================================================
+// SEAM 15: resolveHoldingSector(), computeDrawdownMetrics(), buildIndexedComparisonSeries()
+// =========================================================================
+describe("Seam 15: Sector Resolver, Drawdown & Indexed IHSG Series", () => {
+  test("resolveHoldingSector prioritizes custom sector, falls back to SECTOR_PRESETS, then Lainnya", () => {
+    assertEqual(resolveHoldingSector({ ticker: "BBRI", sector: "Perbankan Syariah" }), "Perbankan Syariah", "custom sector");
+    assertEqual(resolveHoldingSector({ ticker: "bbri", sector: "   " }), "Keuangan", "blank custom falls back to preset");
+    assertEqual(resolveHoldingSector({ ticker: "TLKM" }), "Infrastruktur", "TLKM preset");
+    assertEqual(resolveHoldingSector({ ticker: "INDF" }), "Konsumer Non-Primer", "INDF preset");
+    assertEqual(resolveHoldingSector({ ticker: "ASII" }), "Perindustrian", "ASII preset");
+    assertEqual(resolveHoldingSector({ ticker: "ADRO" }), "Energi", "ADRO preset");
+    assertEqual(resolveHoldingSector({ ticker: "ZZZZ" }), "Lainnya", "unknown ticker");
+    assertEqual(SECTOR_PRESETS.BBCA, "Keuangan", "SECTOR_PRESETS export");
+  });
+
+  test("computeDrawdownMetrics uses daily series when >= 5 valid points", () => {
+    const daily = [
+      { date: "2026-01-01", nav: 1000 },
+      { date: "2026-01-02", nav: 1200 },
+      { date: "2026-01-03", nav: 900 },
+      { date: "2026-01-04", nav: 1080 },
+      { date: "2026-01-05", nav: 1140 }
+    ];
+    const res = computeDrawdownMetrics(daily, {});
+    assertEqual(res.source, "daily", "source daily");
+    assertEqual(res.sampleCount, 5, "sampleCount");
+    assertApprox(res.maxDrawdownPct, -25, 1e-4, "maxDrawdownPct -25%");
+    assertApprox(res.currentDrawdownPct, -5, 1e-4, "currentDrawdownPct -5%");
+    assertEqual(res.peakDate, "2026-01-02", "peakDate");
+    assertEqual(res.troughDate, "2026-01-03", "troughDate");
+  });
+
+  test("computeDrawdownMetrics chains YTD monthlyHistoryByYear across years when daily < 5", () => {
+    const monthly = {
+      2025: [
+        { monthIndex: 0, portfolio: 10 },
+        { monthIndex: 11, portfolio: 20 }
+      ],
+      2026: [
+        { monthIndex: 0, portfolio: -10 },
+        { monthIndex: 1, portfolio: -25 },
+        { monthIndex: 2, portfolio: -5 }
+      ]
+    };
+    const res = computeDrawdownMetrics([{ date: "2026-01-01", nav: 1000 }], monthly);
+    assertEqual(res.source, "monthly", "source monthly");
+    assertEqual(res.sampleCount, 5, "5 monthly points");
+    assertApprox(res.maxDrawdownPct, -25, 1e-4, "max drawdown -25% from 120 to 90");
+    assertApprox(res.currentDrawdownPct, -5, 1e-4, "current drawdown -5% from 120 to 114");
+    assertEqual(res.peakDate, "2025-12", "peakDate 2025-12");
+    assertEqual(res.troughDate, "2026-02", "troughDate 2026-02");
+  });
+
+  test("computeDrawdownMetrics handles monotonic rising series and empty/invalid inputs safely", () => {
+    const rising = [
+      { date: "2026-01-01", nav: 1000 },
+      { date: "2026-01-02", nav: 1050 },
+      { date: "2026-01-03", nav: 1100 },
+      { date: "2026-01-04", nav: 1150 },
+      { date: "2026-01-05", nav: 1200 }
+    ];
+    const rUp = computeDrawdownMetrics(rising, {});
+    assertEqual(rUp.maxDrawdownPct, 0, "no drawdown");
+    assertEqual(rUp.currentDrawdownPct, 0, "current 0");
+    assertEqual(rUp.peakDate, null, "no peakDate when 0 drawdown");
+
+    const rEmpty = computeDrawdownMetrics([{ date: "bad", nav: NaN }, { date: "2026-01-01", nav: 0 }], {});
+    assertEqual(rEmpty.source, "none", "source none");
+    assertEqual(rEmpty.maxDrawdownPct, null, "null maxDrawdownPct");
+
+    const rNegStart = computeDrawdownMetrics([], {
+      2026: [
+        { monthIndex: 0, portfolio: -10 },
+        { monthIndex: 1, portfolio: -8 },
+        { monthIndex: 2, portfolio: -5 }
+      ]
+    });
+    assertEqual(rNegStart.source, "monthly", "neg-start monthly");
+    assertApprox(rNegStart.maxDrawdownPct, -10, 1e-4, "captures -10% drawdown from initial 100 baseline");
+    assertApprox(rNegStart.currentDrawdownPct, -5, 1e-4, "captures -5% current drawdown from 100");
+  });
+
+  test("buildIndexedComparisonSeries normalizes NAV and partial IHSG to 0%, computes matched-overlap Alpha, and guards <2 IHSG points", () => {
+    const rows = [
+      { date: "2026-01-01", nav: 1000, ihsg: null },
+      { date: "2026-01-02", nav: 1100, ihsg: 7000 },
+      { date: "2026-01-03", nav: 1200, ihsg: null },
+      { date: "2026-01-04", nav: 1250, ihsg: 7700 }
+    ];
+    const s = buildIndexedComparisonSeries(rows);
+    assertEqual(s.hasEnoughIhsg, true, "hasEnoughIhsg true");
+    assertEqual(s.navPctSeries[0], 0, "nav starts 0%");
+    assertApprox(s.latestNavPct, 25, 1e-4, "latest nav +25%");
+    assertEqual(s.ihsgPctSeries[0], null, "null ihsg preserved");
+    assertEqual(s.ihsgPctSeries[1], 0, "first valid ihsg = 0%");
+    assertEqual(s.ihsgPctSeries[2], null, "mid null ihsg preserved");
+    assertApprox(s.latestIhsgPct, 10, 1e-4, "latest ihsg +10%");
+    assertApprox(s.alphaPct, 3.6364, 1e-3, "matched-overlap alpha ((1250-1100)/1100*100 - 10)");
+
+    const flatOverlap = buildIndexedComparisonSeries([
+      { date: "2026-01-01", nav: 1000, ihsg: null },
+      { date: "2026-02-01", nav: 1200, ihsg: 7000 },
+      { date: "2026-03-01", nav: 1200, ihsg: 7350 }
+    ]);
+    assertApprox(flatOverlap.alphaPct, -5, 1e-4, "flat nav vs +5% ihsg during overlap => -5% alpha");
+
+    const oneIhsg = buildIndexedComparisonSeries([
+      { date: "2026-01-01", nav: 1000, ihsg: 7000 },
+      { date: "2026-01-02", nav: 1050, ihsg: null }
+    ]);
+    assertEqual(oneIhsg.hasEnoughIhsg, false, "<2 ihsg points => false");
+    assertEqual(oneIhsg.alphaPct, null, "alpha null when <2 ihsg");
+  });
+});
+
+// =========================================================================
+// SEAM 16: New Delegated Handlers Contract (setAllocationViewMode & setNavHistoryMode)
+// =========================================================================
+describe("Seam 16: New Delegated Handlers Sync (Sector & NAV Indexed)", () => {
+  test("setAllocationViewMode and setNavHistoryMode are allowlisted and wired in index.html", async () => {
+    assertTrue(ALLOWED_DELEGATED_ACTIONS.has("setAllocationViewMode"), "setAllocationViewMode allowlisted");
+    assertTrue(ALLOWED_DELEGATED_ACTIONS.has("setNavHistoryMode"), "setNavHistoryMode allowlisted");
+
+    const res = await fetch("../index.html");
+    assertTrue(res.ok, "fetch index.html ok");
+    const html = await res.text();
+    const names = extractDelegatedActionNames(html);
+    assertTrue(names.includes("setAllocationViewMode"), "setAllocationViewMode wired in index.html");
+    assertTrue(names.includes("setNavHistoryMode"), "setNavHistoryMode wired in index.html");
   });
 });
 

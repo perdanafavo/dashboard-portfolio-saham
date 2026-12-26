@@ -375,3 +375,9 @@ html.dark .modal-btn-secondary {
 html.dark .modal-btn-secondary:hover {
   background-color: rgba(255, 255, 255, 0.08);
 }
+
+@media (min-width: 1024px) {
+  .analytics-alltime-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}

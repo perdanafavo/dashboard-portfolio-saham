@@ -34,6 +34,7 @@ export function registerPortfolioModals(ctx, { renderPortfolioTab }) {
     const titleEl = document.getElementById("modal-buy-title");
     const tickerInput = document.getElementById("buy-ticker");
     const nameInput = document.getElementById("buy-name");
+    const sectorInput = document.getElementById("buy-sector");
     const qtyInput = document.getElementById("buy-qty");
     const priceInput = document.getElementById("buy-price");
 
@@ -43,6 +44,7 @@ export function registerPortfolioModals(ctx, { renderPortfolioTab }) {
         titleEl.textContent = `Tambah Posisi (Average): ${h.ticker}`;
         tickerInput.value = h.ticker;
         nameInput.value = h.name || "";
+        if (sectorInput) sectorInput.value = h.sector || "";
         qtyInput.value = "";
         setNumInput(priceInput, h.currentPrice || "");
       }
@@ -50,6 +52,7 @@ export function registerPortfolioModals(ctx, { renderPortfolioTab }) {
       titleEl.textContent = "Beli / Tambah Posisi Saham";
       tickerInput.value = "";
       nameInput.value = "";
+      if (sectorInput) sectorInput.value = "";
       qtyInput.value = "";
       priceInput.value = "";
     }
@@ -119,6 +122,7 @@ export function registerPortfolioModals(ctx, { renderPortfolioTab }) {
     const state = getState();
     const ticker = (document.getElementById("buy-ticker").value || "").toUpperCase().replace(/[^A-Z0-9.-]/g, "").slice(0, 12);
     const name = (document.getElementById("buy-name").value || "").trim();
+    const sector = (document.getElementById("buy-sector")?.value || "").replace(/[<>]/g, "").trim().slice(0, 80);
     const mode = document.getElementById("buy-unit-mode").value;
     const qty = Math.max(0, getNumInput("buy-qty"));
     const price = Math.max(0, getNumInput("buy-price"));
@@ -148,11 +152,13 @@ export function registerPortfolioModals(ctx, { renderPortfolioTab }) {
       existing.priceSource = "TRX";
       existing.priceUpdatedDateWIB = getTodayISO();
       if (name) existing.name = name;
+      if (sector) existing.sector = sector;
     } else {
       state.holdings.push({
         id: `h-${ticker.toLowerCase()}-${Date.now()}`,
         ticker,
         name: name || `${ticker} Tbk`,
+        sector: sector || undefined,
         shares,
         avgPrice: feeCalc.netAmount / shares,
         currentPrice: price,
@@ -312,6 +318,8 @@ export function registerPortfolioModals(ctx, { renderPortfolioTab }) {
     document.getElementById("edit-holding-title-ticker").textContent = h.ticker;
     document.getElementById("edit-holding-ticker").value = h.ticker;
     document.getElementById("edit-holding-name").value = h.name || "";
+    const editSectorInput = document.getElementById("edit-holding-sector");
+    if (editSectorInput) editSectorInput.value = h.sector || "";
     setNumInput("edit-holding-shares", h.shares);
     setNumInput("edit-holding-avg", h.avgPrice, 2);
     setNumInput("edit-holding-current", h.currentPrice);
@@ -374,6 +382,7 @@ export function registerPortfolioModals(ctx, { renderPortfolioTab }) {
 
     const ticker = (document.getElementById("edit-holding-ticker").value || "").toUpperCase().replace(/[^A-Z0-9.-]/g, "").slice(0, 12);
     const name = (document.getElementById("edit-holding-name").value || "").trim();
+    const sector = (document.getElementById("edit-holding-sector")?.value || "").replace(/[<>]/g, "").trim().slice(0, 80);
     const shares = Math.max(1, getNumInput("edit-holding-shares"));
     const avgPrice = Math.max(0, getNumInput("edit-holding-avg"));
     const currentPrice = Math.max(1, getNumInput("edit-holding-current"));
@@ -409,6 +418,8 @@ export function registerPortfolioModals(ctx, { renderPortfolioTab }) {
     const priceChanged = Number(h.currentPrice) !== currentPrice;
     h.ticker = ticker;
     h.name = name || `${ticker} Tbk`;
+    if (sector) h.sector = sector;
+    else delete h.sector;
     h.shares = shares;
     h.avgPrice = avgPrice;
     h.currentPrice = currentPrice;

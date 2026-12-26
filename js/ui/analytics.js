@@ -1,4 +1,4 @@
-import { computeAllTimeMetrics } from "../nav-engine.js";
+import { computeAllTimeMetrics, computeDrawdownMetrics, buildIndexedComparisonSeries } from "../nav-engine.js";
 import { MONTH_NAMES_ID, resolveRolloverMonthIndex, filterNavHistoryByRange } from "../state.js";
 import {
   formatNum,
@@ -39,11 +39,24 @@ export function createAnalyticsUI(ctx) {
   const updateOrCreateChart = (key, canvas, config) => upsertChart(charts, key, canvas, config);
   let selectedAnalyticsYear = null;
   let navHistoryRange = "ALL";
+  let navHistoryMode = "nav";
 
   window.setNavHistoryRange = function (rangeKey) {
     navHistoryRange = ["30D", "90D", "1Y", "ALL"].includes(rangeKey) ? rangeKey : "ALL";
     document.querySelectorAll("[data-nav-range]").forEach((btn) => {
       const active = btn.getAttribute("data-nav-range") === navHistoryRange;
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.className = active
+        ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors"
+        : "px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08] transition-colors";
+    });
+    renderNavHistoryChart();
+  };
+
+  window.setNavHistoryMode = function (mode) {
+    navHistoryMode = mode === "indexed" ? "indexed" : "nav";
+    document.querySelectorAll("[data-nav-mode]").forEach((btn) => {
+      const active = btn.getAttribute("data-nav-mode") === navHistoryMode;
       btn.setAttribute("aria-pressed", active ? "true" : "false");
       btn.className = active
         ? "px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] border border-[#10B981]/30 transition-colors"
@@ -58,29 +71,24 @@ export function createAnalyticsUI(ctx) {
     const canvasWrap = document.getElementById("nav-history-canvas-wrap");
     const badgeEl = document.getElementById("nav-history-badge");
     const noteEl = document.getElementById("nav-history-empty-note");
+    const ihsgNoteEl = document.getElementById("nav-history-ihsg-note");
     if (!canvas) return;
 
     const rows = filterNavHistoryByRange(state.navHistory, navHistoryRange, getJakartaTimeInfo().dateStr);
     const totalPoints = Array.isArray(state.navHistory) ? state.navHistory.length : 0;
 
-    if (badgeEl) {
-      if (rows.length >= 2) {
-        const first = Number(rows[0].nav) || 0;
-        const last = Number(rows[rows.length - 1].nav) || 0;
-        const chg = first > 0 ? ((last - first) / first) * 100 : 0;
-        badgeEl.textContent = `NAV ${formatNum(last, 4)} (${formatPct(chg)})`;
-        badgeEl.className = `px-2.5 py-0.5 rounded-md text-xs font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] ${colorClass(chg)}`;
-      } else if (rows.length === 1) {
-        badgeEl.textContent = `NAV ${formatNum(rows[0].nav, 4)} • 1 titik`;
-        badgeEl.className = "px-2.5 py-0.5 rounded-md text-xs font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-[#8E9BA8]";
-      } else {
-        badgeEl.textContent = "Belum ada snapshot harian";
-        badgeEl.className = "px-2.5 py-0.5 rounded-md text-xs font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-[#8E9BA8]";
-      }
-    }
-
     if (rows.length < 2) {
+      if (badgeEl) {
+        if (rows.length === 1) {
+          badgeEl.textContent = `NAV ${formatNum(rows[0].nav, 4)} • 1 titik`;
+          badgeEl.className = "px-2.5 py-0.5 rounded-md text-xs font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-[#8E9BA8]";
+        } else {
+          badgeEl.textContent = "Belum ada snapshot harian";
+          badgeEl.className = "px-2.5 py-0.5 rounded-md text-xs font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-[#8E9BA8]";
+        }
+      }
       if (canvasWrap) canvasWrap.classList.add("hidden");
+      if (ihsgNoteEl) ihsgNoteEl.classList.add("hidden");
       if (noteEl) {
         const latest = rows[0];
         const pointInfo = latest
@@ -94,6 +102,101 @@ export function createAnalyticsUI(ctx) {
 
     if (canvasWrap) canvasWrap.classList.remove("hidden");
     if (noteEl) noteEl.classList.add("hidden");
+
+    if (navHistoryMode === "indexed") {
+      const series = buildIndexedComparisonSeries(rows);
+      if (badgeEl) {
+        if (series.hasEnoughIhsg) {
+          badgeEl.textContent = `Porto ${formatPct(series.latestNavPct)} • Alpha ${formatPct(series.alphaPct)}`;
+          badgeEl.className = `px-2.5 py-0.5 rounded-md text-xs font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] ${colorClass(series.alphaPct)}`;
+        } else {
+          badgeEl.textContent = `Porto ${formatPct(series.latestNavPct)} • IHSG < 2 titik`;
+          badgeEl.className = `px-2.5 py-0.5 rounded-md text-xs font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] ${colorClass(series.latestNavPct)}`;
+        }
+      }
+      if (ihsgNoteEl) {
+        if (!series.hasEnoughIhsg) {
+          ihsgNoteEl.textContent = "Data pembanding IHSG pada rentang ini masih < 2 titik. Lakukan Sync Harga secara berkala agar garis pembanding IHSG (%) tampil.";
+          ihsgNoteEl.classList.remove("hidden");
+        } else {
+          ihsgNoteEl.classList.add("hidden");
+        }
+      }
+
+      const datasets = [
+        {
+          label: "Portofolio (%)",
+          data: series.navPctSeries,
+          borderColor: "#10b981",
+          backgroundColor: "rgba(16, 185, 129, 0.10)",
+          fill: true,
+          tension: 0.25,
+          pointRadius: rows.length <= 14 ? 4 : 2,
+          pointHoverRadius: 5,
+          borderWidth: 2
+        }
+      ];
+      if (series.hasEnoughIhsg) {
+        datasets.push({
+          label: "IHSG (%)",
+          data: series.ihsgPctSeries,
+          borderColor: "#f59e0b",
+          backgroundColor: "transparent",
+          borderDash: [5, 4],
+          spanGaps: true,
+          fill: false,
+          tension: 0.25,
+          pointRadius: rows.length <= 14 ? 3 : 1.5,
+          pointHoverRadius: 5,
+          borderWidth: 2
+        });
+      }
+
+      updateOrCreateChart("navHistory", canvas, {
+        type: "line",
+        data: { labels: series.labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, maxTicksLimit: 8 },
+              grid: { display: false }
+            },
+            y: {
+              ticks: {
+                color: getChartTextColor(),
+                font: { family: CHART_FONT_FAMILY, size: 11 },
+                callback: (v) => `${formatNum(v, 1)}%`
+              },
+              grid: { color: getChartGridColor() }
+            }
+          },
+          plugins: {
+            legend: {
+              display: true,
+              position: "top",
+              labels: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, boxWidth: 12 }
+            },
+            tooltip: {
+              callbacks: {
+                label: (tCtx) => ` ${tCtx.dataset.label}: ${formatPct(tCtx.raw)}`
+              }
+            }
+          }
+        }
+      });
+      return;
+    }
+
+    if (ihsgNoteEl) ihsgNoteEl.classList.add("hidden");
+    if (badgeEl) {
+      const first = Number(rows[0].nav) || 0;
+      const last = Number(rows[rows.length - 1].nav) || 0;
+      const chg = first > 0 ? ((last - first) / first) * 100 : 0;
+      badgeEl.textContent = `NAV ${formatNum(last, 4)} (${formatPct(chg)})`;
+      badgeEl.className = `px-2.5 py-0.5 rounded-md text-xs font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] ${colorClass(chg)}`;
+    }
 
     const privacyOn = isPrivacyMode();
     updateOrCreateChart("navHistory", canvas, {
@@ -417,7 +520,35 @@ export function createAnalyticsUI(ctx) {
     }
     const totRetSub = document.getElementById("ana-alltime-totalret-sub");
     if (totRetSub) {
-      totRetSub.textContent = `${formatPct(allTime.allTimeTotalReturnPct)} • Dividen: ${formatCompactIDR(m.totalDividendsReceived)}`;
+      let divShareSuffix = "";
+      if (allTime.allTimeTotalReturn > 0 && m.totalDividendsReceived > 0) {
+        divShareSuffix =
+          m.totalDividendsReceived >= allTime.allTimeTotalReturn
+            ? " (menopang penuh hasil bersih)"
+            : ` (${formatNum((m.totalDividendsReceived / allTime.allTimeTotalReturn) * 100, 1)}% dari hasil bersih)`;
+      }
+      totRetSub.textContent = `${formatPct(allTime.allTimeTotalReturnPct)} • Dividen: ${formatCompactIDR(m.totalDividendsReceived)}${divShareSuffix}`;
+    }
+
+    const dd = computeDrawdownMetrics(state.navHistory, state.monthlyHistoryByYear);
+    const ddEl = document.getElementById("ana-max-drawdown");
+    const ddSubEl = document.getElementById("ana-max-drawdown-sub");
+    if (ddEl) {
+      if (dd.source === "none" || dd.maxDrawdownPct === null) {
+        ddEl.textContent = "—";
+        ddEl.className = "text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 text-slate-400 dark:text-[#8E9BA8]";
+      } else {
+        ddEl.textContent = `${formatNum(dd.maxDrawdownPct, 2)}%`;
+        ddEl.className = `text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 ${dd.maxDrawdownPct < -0.0001 ? "text-rose-500" : "text-emerald-500"}`;
+      }
+    }
+    if (ddSubEl) {
+      if (dd.source === "none" || dd.currentDrawdownPct === null) {
+        ddSubEl.textContent = "Butuh ≥2 data historis";
+      } else {
+        const basisLabel = dd.source === "daily" ? "Harian" : "Bulanan";
+        ddSubEl.textContent = `Saat ini: ${formatNum(dd.currentDrawdownPct, 2)}% • Basis: ${basisLabel}`;
+      }
     }
 
     const cagrEl = document.getElementById("ana-alltime-cagr");
