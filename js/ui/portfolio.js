@@ -125,6 +125,15 @@ export function createPortfolioUI(ctx) {
 
   registerPortfolioModals(ctx, { renderPortfolioTab });
 
+  window.selectPortfolioDividendYear = function (yr) {
+    const yearSelectEl = document.getElementById("porto-div-recap-year-select");
+    const targetYr = String(yr || "").trim();
+    if (!yearSelectEl || !targetYr) return;
+    yearSelectEl.dataset.userPicked = "1";
+    yearSelectEl.value = targetYr;
+    renderPortfolioDividendRecap(computeMetrics());
+  };
+
   function renderPortfolioDividendRecap(m) {
     const state = getState();
     const allTimeEl = document.getElementById("porto-div-recap-alltime");
@@ -133,13 +142,13 @@ export function createPortfolioUI(ctx) {
     const yearSelectEl = document.getElementById("porto-div-recap-year-select");
     const yearTotalEl = document.getElementById("porto-div-recap-year-total");
     const yieldPaidInEl = document.getElementById("porto-div-recap-yield-paidin");
+    const breakdownLabelEl = document.getElementById("porto-div-recap-breakdown-label");
     const breakdownEl = document.getElementById("porto-div-recap-breakdown");
 
     if (!allTimeEl) return;
 
     const activeYear = String(state.meta.activeYear || getJakartaTimeInfo().year);
     const byYear = {};
-    const byTicker = {};
     let allTimeTotal = 0;
 
     for (const d of state.dividends) {
@@ -147,8 +156,10 @@ export function createPortfolioUI(ctx) {
       const yr = String(d.date || "").slice(0, 4) || activeYear;
       const t = String(d.ticker || "LAINNYA").toUpperCase();
       allTimeTotal += amt;
-      byYear[yr] = (byYear[yr] || 0) + amt;
-      byTicker[t] = (byTicker[t] || 0) + amt;
+      if (!byYear[yr]) byYear[yr] = { total: 0, count: 0, byTicker: {} };
+      byYear[yr].total += amt;
+      byYear[yr].count += 1;
+      byYear[yr].byTicker[t] = (byYear[yr].byTicker[t] || 0) + amt;
     }
 
     const yearSet = new Set([activeYear, String(getJakartaTimeInfo().year), ...Object.keys(byYear)]);
@@ -163,28 +174,73 @@ export function createPortfolioUI(ctx) {
     }
 
     const selectedYr = yearSelectEl ? yearSelectEl.value : activeYear;
-    const yearTotal = byYear[selectedYr] || 0;
+    const yearData = byYear[selectedYr] || { total: 0, count: 0, byTicker: {} };
+    const yearTotal = yearData.total;
+    const yearCount = yearData.count;
     const allTime = computeAllTimeMetrics(state, m);
     const paidInRatio = allTime.allTimePaidIn > 0 ? (allTimeTotal / allTime.allTimePaidIn) * 100 : 0;
 
     allTimeEl.textContent = formatIDR(allTimeTotal);
-    if (countEl) countEl.textContent = `${state.dividends.length}x pencairan dividen`;
+    if (countEl) {
+      countEl.textContent = `${state.dividends.length}x cair • ${formatNum(paidInRatio, 2)}% dari Modal Disetor`;
+    }
     if (yearLabelEl) yearLabelEl.textContent = `Dividen Tahun ${selectedYr}`;
     if (yearTotalEl) yearTotalEl.textContent = formatIDR(yearTotal);
-    if (yieldPaidInEl) yieldPaidInEl.textContent = `Kumulatif: ${formatNum(paidInRatio, 2)}% dari Modal Disetor`;
+    if (yieldPaidInEl) {
+      yieldPaidInEl.textContent = yearCount > 0
+        ? `${yearCount}x pencairan di ${selectedYr}`
+        : `Belum ada pencairan di ${selectedYr}`;
+    }
+    if (breakdownLabelEl) breakdownLabelEl.textContent = `Rincian Emiten (${selectedYr})`;
 
     if (breakdownEl) {
-      if (state.dividends.length === 0) {
-        breakdownEl.innerHTML = `<span>Belum ada dividen tunai tercatat</span>`;
+      const tickerEntries = Object.entries(yearData.byTicker)
+        .filter(([, amt]) => amt > 0)
+        .sort((a, b) => b[1] - a[1]);
+
+      if (tickerEntries.length === 0) {
+        const latestOtherYear = Object.keys(byYear)
+          .filter((yr) => yr !== selectedYr && byYear[yr].total > 0)
+          .sort((a, b) => Number(b) - Number(a))[0];
+
+        if (latestOtherYear) {
+          breakdownEl.innerHTML = `
+            <p class="text-slate-500 dark:text-[#8E9BA8]">Belum ada dividen cair di ${escapeHTML(selectedYr)}.</p>
+            <button type="button" data-onclick="selectPortfolioDividendYear('${escapeHTML(latestOtherYear)}')" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
+              <span>Lihat riwayat ${escapeHTML(latestOtherYear)} (${formatCompactIDR(byYear[latestOtherYear].total)})</span>
+            </button>
+          `;
+        } else {
+          breakdownEl.innerHTML = `
+            <p class="text-slate-500 dark:text-[#8E9BA8]">Belum ada dividen tunai tercatat.</p>
+            <button type="button" data-onclick="switchTab('dividends')" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
+              <span>Catat atau atur jadwal dividen</span>
+            </button>
+          `;
+        }
       } else {
-        const yearBadges = Object.entries(byYear)
-          .sort((a, b) => Number(b[0]) - Number(a[0]))
-          .map(([yr, tot]) => `<span class="px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 font-semibold">${yr}: ${formatCompactIDR(tot)}</span>`);
-        const tickerBadges = Object.entries(byTicker)
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 4)
-          .map(([tk, tot]) => `<span class="px-2 py-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${escapeHTML(tk)}: ${formatCompactIDR(tot)}</span>`);
-        breakdownEl.innerHTML = [...yearBadges, ...tickerBadges].join("");
+        const topEntries = tickerEntries.slice(0, 3);
+        const restEntries = tickerEntries.slice(3);
+        const rows = topEntries.map(([tk, amt]) => {
+          const pct = yearTotal > 0 ? Math.round((amt / yearTotal) * 100) : 0;
+          return `
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-slate-800 dark:text-[#EEF2F6]">${escapeHTML(tk)}</span>
+              <span class="font-medium text-slate-700 dark:text-[#EEF2F6]">${formatIDR(amt)} <span class="font-normal text-slate-500 dark:text-[#8E9BA8]">(${pct}%)</span></span>
+            </div>
+          `;
+        });
+        if (restEntries.length > 0) {
+          const restTotal = restEntries.reduce((s, [, amt]) => s + amt, 0);
+          const restPct = yearTotal > 0 ? Math.round((restTotal / yearTotal) * 100) : 0;
+          rows.push(`
+            <div class="flex items-center justify-between gap-2 text-slate-500 dark:text-[#8E9BA8]">
+              <span>+${restEntries.length} emiten lainnya</span>
+              <span>${formatIDR(restTotal)} (${restPct}%)</span>
+            </div>
+          `);
+        }
+        breakdownEl.innerHTML = rows.join("");
       }
     }
   }

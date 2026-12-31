@@ -64,6 +64,7 @@ export const ALLOWED_DELEGATED_ACTIONS = new Set([
   "resetAllTargetWeights",
   "resetMutationNavToCurrent",
   "rollbackLastYearRollover",
+  "selectPortfolioDividendYear",
   "setAllocationViewMode",
   "setDividendQuickDate",
   "setMutationQuickAmount",
