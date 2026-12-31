@@ -100,7 +100,7 @@
                 <i data-lucide="cloud" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 dark:text-[#8E9BA8]"></i>
                 <span id="cloud-status-text">Local Auto-Save</span>
               </button>
-              <div class="my-1 border-t border-slate-200/70 dark:border-white/[0.07]"></div>
+              <div class="menu-divider border-t border-slate-200/70 dark:border-white/[0.07]"></div>
               <button type="button" data-onclick="confirmResetTemplate()" class="header-menu-item is-danger">
                 <i data-lucide="rotate-ccw" aria-hidden="true" class="w-3.5 h-3.5"></i>
                 <span>Reset Data Template</span>
@@ -126,6 +126,7 @@
             data-onclick="toggleTheme()"
             class="p-2 rounded-lg bg-slate-100 dark:bg-[#141C24] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-600 dark:text-[#8E9BA8] border border-slate-200/80 dark:border-white/[0.08] transition-colors"
             title="Ubah tema tampilan"
+            aria-label="Ubah tema terang atau gelap"
           >
             <i data-lucide="sun" aria-hidden="true" class="w-4 h-4 hidden dark:block text-[#8E9BA8]"></i>
             <i data-lucide="moon" aria-hidden="true" class="w-4 h-4 block dark:hidden text-slate-700"></i>
@@ -145,7 +146,7 @@
         >
           <i data-lucide="briefcase" aria-hidden="true" class="w-4 h-4"></i>
           <span>Portofolio &amp; Kinerja</span>
-          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-65">1</kbd>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current kbd-hint">1</kbd>
         </button>
 
         <button
@@ -158,7 +159,7 @@
         >
           <i data-lucide="coins" aria-hidden="true" class="w-4 h-4"></i>
           <span>Dividen &amp; Proyeksi</span>
-          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-65">2</kbd>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current kbd-hint">2</kbd>
         </button>
 
         <button
@@ -171,7 +172,7 @@
         >
           <i data-lucide="arrow-left-right" aria-hidden="true" class="w-4 h-4"></i>
           <span>Mutasi Dana</span>
-          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-65">3</kbd>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current kbd-hint">3</kbd>
         </button>
 
         <button
@@ -184,7 +185,7 @@
         >
           <i data-lucide="bar-chart-3" aria-hidden="true" class="w-4 h-4"></i>
           <span>Grafik &amp; Historis</span>
-          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-65">4</kbd>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current kbd-hint">4</kbd>
         </button>
 
         <button
@@ -197,7 +198,7 @@
         >
           <i data-lucide="book-open-check" aria-hidden="true" class="w-4 h-4"></i>
           <span>Jurnal TP / CL</span>
-          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-65">5</kbd>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current kbd-hint">5</kbd>
         </button>
 
         <button
@@ -210,7 +211,7 @@
         >
           <i data-lucide="calculator" aria-hidden="true" class="w-4 h-4"></i>
           <span>Kalkulator Average</span>
-          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current opacity-65">6</kbd>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-current kbd-hint">6</kbd>
         </button>
       </nav>
     </div>
@@ -225,7 +226,7 @@
         <i data-lucide="shield-alert" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
         <span id="backup-overdue-text" class="font-medium">Belum pernah backup JSON (&gt;30 hari)</span>
       </div>
-      <button type="button" data-onclick="exportJSON()" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 transition-colors">
+      <button type="button" data-onclick="exportJSON()" class="touch-target-sm px-3 py-1.5 rounded-md text-xs font-semibold bg-amber-500/20 amber-pill-btn border border-amber-500/30 transition-colors">
         Backup JSON
       </button>
     </div>
@@ -343,7 +344,7 @@
             >
               <i id="icon-sync-market" data-lucide="cloud-download" aria-hidden="true" class="w-4 h-4 text-slate-500 dark:text-[#8E9BA8]"></i>
               <span id="label-sync-market">Sync Harga & IHSG</span>
-              <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-200/80 dark:bg-white/[0.06] text-slate-500 dark:text-[#8E9BA8]">R</kbd>
+              <kbd class="hidden sm:inline-block px-1.5 py-0.2 rounded text-[11px] font-mono bg-slate-200/80 dark:bg-white/[0.06] text-slate-500 dark:text-[#8E9BA8]">R</kbd>
             </button>
 
             <button
@@ -385,7 +386,7 @@
             </span>
             <span id="market-wib-clock" class="font-sans tabular-nums text-slate-400 dark:text-[#8E9BA8]"></span>
           </div>
-          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <label for="toggle-auto-market-sync" class="inline-flex items-center gap-1.5 cursor-pointer select-none">
             <input type="checkbox" id="toggle-auto-market-sync" checked data-onchange="toggleAutoMarketSync(this.checked)" class="w-3.5 h-3.5 rounded accent-[#10B981]" />
             <span>Sinkron otomatis saat bursa tutup (16:15 WIB)</span>
           </label>
@@ -406,9 +407,9 @@
                 type="search"
                 id="portfolio-search-input"
                 data-oninput="onPortfolioSearchInput(this.value)"
-                placeholder="Cari ticker / emiten... ( / )"
+                placeholder="Cari emiten... ( / )"
                 aria-label="Cari emiten di tabel portofolio (Tekan / untuk fokus)"
-                class="w-44 sm:w-52 pl-8 pr-2.5 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-[#EEF2F6] placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#10B981]"
+                class="w-44 sm:w-52 pl-8 pr-2.5 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-[#EEF2F6] focus:outline-none focus:ring-1 focus:ring-[#10B981]"
               />
             </div>
             <div id="table-price-freshness-badge" class="inline-flex items-center gap-1.5 text-xs font-sans tabular-nums bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.07] px-3 py-1.5 rounded-lg text-slate-600 dark:text-[#8E9BA8]">
@@ -417,7 +418,7 @@
             <div class="text-xs font-sans tabular-nums bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.07] px-3 py-1.5 rounded-lg text-slate-600 dark:text-[#8E9BA8]" title="Modal Awal Tahun Berjalan + Mutasi Bersih Tahun Berjalan (Basis Unit)">
               Modal Disetor (Basis Unit): <strong id="table-total-paidin" class="text-slate-900 dark:text-[#EEF2F6]">Rp 0</strong>
             </div>
-            <button type="button" data-onclick="exportTableCSV('holdings')" aria-label="Export tabel portofolio ke CSV" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/70 dark:border-white/[0.08] transition-colors" title="Export Holdings ke CSV (Excel Indonesia)">
+            <button type="button" data-onclick="exportTableCSV('holdings')" aria-label="Export tabel portofolio ke CSV" class="touch-target-sm inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/70 dark:border-white/[0.08] transition-colors" title="Export Holdings ke CSV (Excel Indonesia)">
               <i data-lucide="download" class="w-3.5 h-3.5"></i><span>CSV</span>
             </button>
           </div>
@@ -436,9 +437,9 @@
           <table class="w-full text-left border-collapse">
             <thead class="sticky top-0 z-10 backdrop-blur-md bg-slate-50/95 dark:bg-[#141C24]/95">
               <tr class="border-b border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold text-slate-500 dark:text-[#8E9BA8]">
-                <th class="py-3 px-2">
+                <th class="sticky-col-first py-3 px-2">
                   <button type="button" data-onclick="togglePortfolioSort('ticker')" class="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-[#EEF2F6] transition-colors">
-                    <span>Emiten</span><span id="sort-ind-ticker" class="text-[10px] opacity-60">↕</span>
+                    <span>Emiten</span><span id="sort-ind-ticker" class="text-[11px] opacity-60">↕</span>
                   </button>
                 </th>
                 <th class="py-3 px-2 text-right whitespace-nowrap">Lot</th>
@@ -447,18 +448,18 @@
                 <th class="py-3 px-2 text-right whitespace-nowrap">Modal</th>
                 <th class="py-3 px-2 text-right whitespace-nowrap">
                   <button type="button" data-onclick="togglePortfolioSort('valuation')" class="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-[#EEF2F6] transition-colors">
-                    <span>Valuation</span><span id="sort-ind-valuation" class="text-[10px] opacity-60">↕</span>
+                    <span>Valuation</span><span id="sort-ind-valuation" class="text-[11px] opacity-60">↕</span>
                   </button>
                 </th>
                 <th class="py-3 px-2 text-right whitespace-nowrap">
                   <button type="button" data-onclick="togglePortfolioSort('pl')" class="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-[#EEF2F6] transition-colors">
-                    <span>P/L</span><span id="sort-ind-pl" class="text-[10px] opacity-60">↕</span>
+                    <span>P/L</span><span id="sort-ind-pl" class="text-[11px] opacity-60">↕</span>
                   </button>
                 </th>
                 <th class="py-3 px-2 text-right whitespace-nowrap">Alokasi</th>
                 <th class="py-3 px-2 text-right whitespace-nowrap">
                   <button type="button" data-onclick="togglePortfolioSort('weight')" class="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-[#EEF2F6] transition-colors">
-                    <span>Bobot</span><span id="sort-ind-weight" class="text-[10px] opacity-60">↕</span>
+                    <span>Bobot</span><span id="sort-ind-weight" class="text-[11px] opacity-60">↕</span>
                   </button>
                 </th>
                 <th class="py-3 px-2 text-center whitespace-nowrap">Aksi</th>
@@ -489,7 +490,7 @@
             <button type="button" data-onclick="syncTargetsToCurrentWeights()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] transition-colors">
               Samakan dgn Bobot Saat Ini
             </button>
-            <button type="button" data-onclick="resetAllTargetWeights()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 dark:text-[#8E9BA8] hover:text-rose-500 transition-colors">
+            <button type="button" data-onclick="resetAllTargetWeights()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-[#0C1117] text-slate-600 dark:text-[#8E9BA8] border border-slate-200/80 dark:border-white/[0.08] hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-500/30 transition-colors">
               Reset
             </button>
           </div>
@@ -754,21 +755,21 @@
           <table class="w-full text-left border-collapse">
             <thead class="sticky top-0 z-10 backdrop-blur-md bg-slate-50/95 dark:bg-[#141C24]/95">
               <tr class="border-b border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold text-slate-500 dark:text-[#8E9BA8]">
-                <th class="py-3 px-4">Emiten</th>
-                <th class="py-3 px-3 text-right">Lembar</th>
-                <th class="py-3 px-3 text-right">Est. DPS / Thn</th>
-                <th class="py-3 px-3">Jadwal Cair</th>
-                <th class="py-3 px-3 text-right">Estimasi / Tahun</th>
-                <th class="py-3 px-3 text-right">Rata-rata / Bln</th>
-                <th id="div-col-actual-header" class="py-3 px-3 text-right">Sudah Cair</th>
-                <th class="py-3 px-3 text-right">Yield on Cost</th>
-                <th class="py-3 px-3 text-right">Div. Yield (Mkt)</th>
-                <th class="py-3 px-3 text-right">Porsi</th>
-                <th class="py-3 px-4 text-center">Aksi</th>
+                <th class="sticky-col-first py-3 px-2.5">Emiten</th>
+                <th class="py-3 px-2 text-right whitespace-nowrap">Lembar</th>
+                <th class="py-3 px-2 text-right whitespace-nowrap">Est. DPS</th>
+                <th class="py-3 px-2 whitespace-nowrap">Jadwal Cair</th>
+                <th class="py-3 px-2 text-right whitespace-nowrap">Est. / Thn</th>
+                <th class="py-3 px-2 text-right whitespace-nowrap">Rata / Bln</th>
+                <th id="div-col-actual-header" class="py-3 px-2 text-right whitespace-nowrap">Sudah Cair</th>
+                <th class="py-3 px-2 text-right whitespace-nowrap">YoC</th>
+                <th class="py-3 px-2 text-right whitespace-nowrap">Yield</th>
+                <th class="py-3 px-2 text-right whitespace-nowrap">Porsi</th>
+                <th class="py-3 px-2.5 text-center whitespace-nowrap">Aksi</th>
               </tr>
             </thead>
-            <tbody id="dividend-breakdown-body" class="divide-y divide-slate-200/60 dark:divide-white/[0.06] text-xs sm:text-sm"></tbody>
-            <tfoot id="dividend-breakdown-foot" class="bg-slate-50 dark:bg-[#0C1117]/80 border-t border-slate-200/80 dark:border-white/[0.1] text-xs sm:text-sm font-bold"></tfoot>
+            <tbody id="dividend-breakdown-body" class="divide-y divide-slate-200/60 dark:divide-white/[0.06] text-xs"></tbody>
+            <tfoot id="dividend-breakdown-foot" class="bg-slate-50 dark:bg-[#0C1117]/80 border-t border-slate-200/80 dark:border-white/[0.1] text-xs font-bold"></tfoot>
           </table>
         </div>
       </div>
@@ -799,7 +800,7 @@
               </div>
             </div>
 
-            <label class="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer">
+            <label for="div-proj-drip" class="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer">
               <input type="checkbox" id="div-proj-drip" checked data-onchange="renderDividendProjectionSim()" class="w-4 h-4 rounded accent-[#10B981]" />
               <span>Reinvestasi 100% Dividen Cair ke Saham (DRIP Compounding)</span>
             </label>
@@ -834,12 +835,12 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-5 rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-5 flex flex-col justify-between space-y-4">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h3 class="text-sm font-bold tracking-tight text-slate-900 dark:text-[#EEF2F6]">Grafik Realisasi Dividen Tunai</h3>
                 <p id="div-actual-chart-sub" class="text-xs text-slate-500 dark:text-[#8E9BA8]">Dividen yang sudah masuk ke Kas RDN</p>
               </div>
-              <select id="div-actual-chart-mode" data-onchange="renderDividendsTab()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#0C1117] text-slate-800 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08]">
+              <select id="div-actual-chart-mode" aria-label="Mode grafik realisasi dividen" data-onchange="renderDividendsTab()" class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#0C1117] text-slate-800 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08]">
                 <option value="MONTHLY">Bulanan (Tahun Terpilih)</option>
                 <option value="ANNUAL">Rekap Tahunan (Multi-Tahun)</option>
               </select>
@@ -860,7 +861,7 @@
               <p class="text-xs text-slate-500 dark:text-[#8E9BA8]">Otomatis menambah Saldo Kas & meningkatkan Harga Unit (NAV)</p>
             </div>
             <span id="div-actual-count-badge" class="px-2.5 py-1 rounded-md text-xs font-sans tabular-nums font-medium bg-slate-100 dark:bg-[#0C1117] text-slate-600 dark:text-[#8E9BA8] border border-slate-200/70 dark:border-white/[0.07]">0 catatan</span>
-            <button type="button" data-onclick="exportTableCSV('dividends')" aria-label="Export riwayat dividen ke CSV" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/70 dark:border-white/[0.08] transition-colors" title="Export Dividen ke CSV">
+            <button type="button" data-onclick="exportTableCSV('dividends')" aria-label="Export riwayat dividen ke CSV" class="touch-target-sm inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/70 dark:border-white/[0.08] transition-colors" title="Export Dividen ke CSV">
               <i data-lucide="download" class="w-3.5 h-3.5"></i><span>CSV</span>
             </button>
           </div>
@@ -955,7 +956,7 @@
           </div>
 
           <div class="shrink-0 rounded-lg bg-slate-50 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] px-3.5 py-2.5 text-xs font-sans tabular-nums space-y-1">
-            <div class="text-slate-500 dark:text-[#8E9BA8]">Simulasi Netralitas (+Rp 10 Jt):</div>
+            <div class="text-slate-500 dark:text-[#8E9BA8]">Simulasi Netralitas (<span id="mut-neutrality-amount">+Rp 10 Jt</span>):</div>
             <div class="text-slate-800 dark:text-[#EEF2F6]">
               NAV <strong id="mut-neutrality-nav" class="text-sky-600 dark:text-sky-400">1.000,00</strong> &rarr; <strong id="mut-neutrality-units" class="text-emerald-600 dark:text-[#10B981]">+10.000,00 unit</strong>
             </div>
@@ -977,11 +978,11 @@
           <form data-onsubmit="handleAddMutation(event)" class="space-y-3.5">
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-medium text-slate-700 dark:text-[#8E9BA8] mb-1">Tanggal Mutasi</label>
+                <label for="mut-date" class="block text-xs font-medium text-slate-700 dark:text-[#8E9BA8] mb-1">Tanggal Mutasi</label>
                 <input type="date" id="mut-date" required data-onclick="try{this.showPicker()}catch(e){}" class="w-full px-3 py-2 rounded-lg text-xs font-sans tabular-nums bg-slate-50 dark:bg-[#0C1117] text-slate-900 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:ring-1 focus:ring-[#10B981]" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-700 dark:text-[#8E9BA8] mb-1">Jenis Mutasi</label>
+                <label for="mut-type" class="block text-xs font-medium text-slate-700 dark:text-[#8E9BA8] mb-1">Jenis Mutasi</label>
                 <select id="mut-type" data-onchange="updateMutationPreview()" class="w-full px-3 py-2 rounded-lg text-xs font-semibold bg-slate-50 dark:bg-[#0C1117] text-slate-900 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:ring-1 focus:ring-[#10B981]">
                   <option value="TOPUP">Top Up (Dana Masuk)</option>
                   <option value="WITHDRAW">Withdraw (Dana Keluar)</option>
@@ -991,12 +992,12 @@
 
             <div>
               <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
-                <label class="text-xs font-medium text-slate-700 dark:text-[#8E9BA8]">Nominal Rupiah (Rp)</label>
-                <div class="flex items-center gap-1">
-                  <button type="button" data-onclick="setMutationQuickAmount(1000000)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#0C1117] hover:bg-[#10B981]/15 text-[11px] font-sans tabular-nums font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-[#10B981] border border-slate-200/70 dark:border-white/[0.07]">+1 Jt</button>
-                  <button type="button" data-onclick="setMutationQuickAmount(2500000)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#0C1117] hover:bg-[#10B981]/15 text-[11px] font-sans tabular-nums font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-[#10B981] border border-slate-200/70 dark:border-white/[0.07]">+2,5 Jt</button>
-                  <button type="button" data-onclick="setMutationQuickAmount(5000000)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#0C1117] hover:bg-[#10B981]/15 text-[11px] font-sans tabular-nums font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-[#10B981] border border-slate-200/70 dark:border-white/[0.07]">+5 Jt</button>
-                  <button type="button" data-onclick="setMutationQuickAmount(10000000)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#0C1117] hover:bg-[#10B981]/15 text-[11px] font-sans tabular-nums font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-[#10B981] border border-slate-200/70 dark:border-white/[0.07]">+10 Jt</button>
+                <label for="mut-amount" class="text-xs font-medium text-slate-700 dark:text-[#8E9BA8]">Nominal Rupiah (Rp)</label>
+                <div class="flex flex-wrap items-center gap-1">
+                  <button type="button" data-onclick="setMutationQuickAmount(1000000)" class="touch-target-sm px-2 py-1 rounded bg-slate-100 dark:bg-[#0C1117] hover:bg-[#10B981]/15 text-[11px] font-sans tabular-nums font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-[#10B981] border border-slate-200/70 dark:border-white/[0.07]">+1 Jt</button>
+                  <button type="button" data-onclick="setMutationQuickAmount(2500000)" class="touch-target-sm px-2 py-1 rounded bg-slate-100 dark:bg-[#0C1117] hover:bg-[#10B981]/15 text-[11px] font-sans tabular-nums font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-[#10B981] border border-slate-200/70 dark:border-white/[0.07]">+2,5 Jt</button>
+                  <button type="button" data-onclick="setMutationQuickAmount(5000000)" class="touch-target-sm px-2 py-1 rounded bg-slate-100 dark:bg-[#0C1117] hover:bg-[#10B981]/15 text-[11px] font-sans tabular-nums font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-[#10B981] border border-slate-200/70 dark:border-white/[0.07]">+5 Jt</button>
+                  <button type="button" data-onclick="setMutationQuickAmount(10000000)" class="touch-target-sm px-2 py-1 rounded bg-slate-100 dark:bg-[#0C1117] hover:bg-[#10B981]/15 text-[11px] font-sans tabular-nums font-medium text-slate-600 dark:text-[#8E9BA8] hover:text-[#10B981] border border-slate-200/70 dark:border-white/[0.07]">+10 Jt</button>
                 </div>
               </div>
               <input type="text" inputmode="numeric" data-num-input="int" id="mut-amount" required placeholder="Contoh: 5.000.000" data-oninput="updateMutationPreview()" class="w-full px-3 py-2.5 rounded-lg text-sm font-sans tabular-nums font-bold bg-slate-50 dark:bg-[#0C1117] text-slate-900 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:ring-1 focus:ring-[#10B981]" />
@@ -1005,7 +1006,7 @@
             <div>
               <div class="flex items-center justify-between gap-2 mb-1">
                 <label for="mut-nav-price" class="text-xs font-medium text-slate-700 dark:text-[#8E9BA8]">Harga Unit (NAV) Eksekusi</label>
-                <button type="button" data-onclick="resetMutationNavToCurrent()" class="px-2 py-0.5 rounded-md bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 border border-sky-500/25 text-[11px] font-medium transition-colors">
+                <button type="button" data-onclick="resetMutationNavToCurrent()" class="touch-target-sm px-2.5 py-1 rounded-md bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 border border-sky-500/25 text-[11px] font-medium transition-colors">
                   Gunakan NAV Terkini
                 </button>
               </div>
@@ -1014,11 +1015,11 @@
             </div>
 
             <div>
-              <label class="block text-xs font-medium text-slate-700 dark:text-[#8E9BA8] mb-1">Keterangan (Opsional)</label>
+              <label for="mut-note" class="block text-xs font-medium text-slate-700 dark:text-[#8E9BA8] mb-1">Keterangan (Opsional)</label>
               <input type="text" id="mut-note" placeholder="Contoh: Setoran Rutin Bulanan / Bonus" class="w-full px-3 py-2 rounded-lg text-xs bg-slate-50 dark:bg-[#0C1117] text-slate-900 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:ring-1 focus:ring-[#10B981]" />
             </div>
 
-            <label class="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer">
+            <label for="mut-adjust-cash" class="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer">
               <input type="checkbox" id="mut-adjust-cash" checked class="w-4 h-4 rounded accent-[#10B981]" />
               <span>Otomatis tambah/kurangi Saldo Kas RDN</span>
             </label>
@@ -1081,7 +1082,7 @@
             <span id="mut-summary-badge" class="px-3 py-1.5 rounded-lg text-xs font-sans tabular-nums bg-slate-100 dark:bg-[#0C1117] text-slate-600 dark:text-[#8E9BA8] border border-slate-200/70 dark:border-white/[0.07]">
               Total Modal Disetor: <strong class="text-slate-900 dark:text-[#EEF2F6]">Rp 0</strong>
             </span>
-            <button type="button" data-onclick="exportTableCSV('mutations')" aria-label="Export riwayat mutasi ke CSV" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/70 dark:border-white/[0.08] transition-colors" title="Export Mutasi ke CSV">
+            <button type="button" data-onclick="exportTableCSV('mutations')" aria-label="Export riwayat mutasi ke CSV" class="touch-target-sm inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/70 dark:border-white/[0.08] transition-colors" title="Export Mutasi ke CSV">
               <i data-lucide="download" class="w-3.5 h-3.5"></i><span>CSV</span>
             </button>
           </div>
@@ -1091,7 +1092,7 @@
           <table class="w-full text-left border-collapse">
             <thead class="sticky top-0 z-10 backdrop-blur-md bg-slate-50/95 dark:bg-[#141C24]/95">
               <tr class="border-b border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold text-slate-500 dark:text-[#8E9BA8]">
-                <th class="py-3 px-4">Bulan / Tanggal</th>
+                <th class="sticky-col-first py-3 px-4">Bulan / Tanggal</th>
                 <th class="py-3 px-3">Keterangan</th>
                 <th class="py-3 px-3">Jenis</th>
                 <th class="py-3 px-3 text-right">Dana Masuk / Keluar</th>
@@ -1152,30 +1153,46 @@
         </div>
 
         <!-- Benchmark Index Inputs -->
+        <div id="bench-archive-note" class="hidden px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#0C1117] border border-slate-200/80 dark:border-white/[0.08] text-xs text-slate-600 dark:text-[#8E9BA8]"></div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3.5 border-t border-slate-200/70 dark:border-white/[0.07] text-xs">
           <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-[#8E9BA8] mb-1">IHSG Awal Tahun</label>
+            <label for="bench-ihsg-start" class="block text-xs font-medium text-slate-500 dark:text-[#8E9BA8] mb-1">IHSG Awal Tahun</label>
             <input type="text" inputmode="decimal" data-num-input="dec" data-num-decimals="2" data-num-min-decimals="2" id="bench-ihsg-start" data-onchange="updateBenchmarkInputs()" class="no-spin w-full px-3 py-2 rounded-lg font-sans tabular-nums font-semibold bg-slate-50 dark:bg-[#0C1117] text-slate-900 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:ring-1 focus:ring-[#10B981]" />
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">IHSG Terkini</label>
+              <label for="bench-ihsg-end" class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">IHSG Terkini</label>
               <span id="bench-ihsg-pct-badge" class="text-[11px] font-sans tabular-nums font-bold">0,00%</span>
             </div>
             <input type="text" inputmode="decimal" data-num-input="dec" data-num-decimals="2" data-num-min-decimals="2" id="bench-ihsg-end" data-onchange="updateBenchmarkInputs()" class="no-spin w-full px-3 py-2 rounded-lg font-sans tabular-nums font-semibold bg-slate-50 dark:bg-[#0C1117] text-slate-900 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:ring-1 focus:ring-[#10B981]" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-[#8E9BA8] mb-1">LQ45 Awal Tahun</label>
+            <label for="bench-lq45-start" class="block text-xs font-medium text-slate-500 dark:text-[#8E9BA8] mb-1">LQ45 Awal Tahun</label>
             <input type="text" inputmode="decimal" data-num-input="dec" data-num-decimals="2" data-num-min-decimals="2" id="bench-lq45-start" data-onchange="updateBenchmarkInputs()" class="no-spin w-full px-3 py-2 rounded-lg font-sans tabular-nums font-semibold bg-slate-50 dark:bg-[#0C1117] text-slate-900 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:ring-1 focus:ring-[#10B981]" />
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">LQ45 Terkini</label>
+              <label for="bench-lq45-end" class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">LQ45 Terkini</label>
               <span id="bench-lq45-pct-badge" class="text-[11px] font-sans tabular-nums font-bold">0,00%</span>
             </div>
             <input type="text" inputmode="decimal" data-num-input="dec" data-num-decimals="2" data-num-min-decimals="2" id="bench-lq45-end" data-onchange="updateBenchmarkInputs()" class="no-spin w-full px-3 py-2 rounded-lg font-sans tabular-nums font-semibold bg-slate-50 dark:bg-[#0C1117] text-slate-900 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:ring-1 focus:ring-[#10B981]" />
           </div>
         </div>
+      </div>
+
+      <!-- Rollback Banner (Shown only when lastRolloverUndo is available) -->
+      <div id="rollover-undo-banner" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/30 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-300">
+          <i data-lucide="rotate-ccw" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <div>
+            <div id="rollover-undo-title" class="font-bold">Tutup Buku terakhir dapat dibatalkan (Rollback)</div>
+            <p id="rollover-undo-desc" class="text-xs opacity-90 mt-0.5">Ada transaksi akhir tahun yang tertinggal? Kembalikan seluruh state seperti sebelum Tutup Buku.</p>
+          </div>
+        </div>
+        <button type="button" id="rollover-undo-btn" data-onclick="rollbackLastYearRollover()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-amber-500/40 bg-white dark:bg-[#141C24] hover:bg-amber-500/15 text-amber-700 dark:text-amber-300 transition-colors">
+          <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+          <span id="rollover-undo-btn-label">Batalkan Tutup Buku</span>
+        </button>
       </div>
 
       <!-- All-Time Gain & Multi-Year CAGR Summary Strip -->
@@ -1184,27 +1201,27 @@
           <span class="text-xs font-semibold text-slate-500 dark:text-[#8E9BA8]">Ringkasan All-Time (Sejak Awal)</span>
         </div>
         <div class="analytics-alltime-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5">
-          <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">All-Time Capital Gain (Exc. Dividen)</div>
+        <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5 flex flex-col justify-between">
+          <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">All-Time Capital Gain</div>
           <div id="ana-alltime-capgain" class="text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 text-slate-900 dark:text-[#EEF2F6]">Rp 0</div>
           <div id="ana-alltime-capgain-sub" class="text-xs font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-1">0,00% dari Total Setoran</div>
         </div>
-        <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5">
-          <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">All-Time Total Return (+Dividen)</div>
+        <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5 flex flex-col justify-between">
+          <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">All-Time Total Return (+Div)</div>
           <div id="ana-alltime-totalret" class="text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 text-slate-900 dark:text-[#EEF2F6]">Rp 0</div>
           <div id="ana-alltime-totalret-sub" class="text-xs font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-1">Termasuk Dividen: Rp 0</div>
         </div>
-        <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5">
+        <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5 flex flex-col justify-between">
           <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">Multi-Year CAGR (TWR)</div>
           <div id="ana-alltime-cagr" class="text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 text-slate-900 dark:text-[#EEF2F6]">0,00% / thn</div>
           <div id="ana-alltime-cagr-sub" class="text-xs font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-1">Kumulatif: 0,00%</div>
         </div>
-        <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5">
+        <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5 flex flex-col justify-between">
           <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">CAGR Alpha vs IHSG</div>
           <div id="ana-alltime-alpha" class="text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 text-slate-900 dark:text-[#EEF2F6]">0,00%</div>
           <div id="ana-alltime-alpha-sub" class="text-xs font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-1">IHSG CAGR: 0,00% / thn</div>
         </div>
-        <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5">
+        <div class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-4 sm:p-5 flex flex-col justify-between">
           <div class="text-xs font-medium text-slate-500 dark:text-[#8E9BA8]">Max Drawdown</div>
           <div id="ana-max-drawdown" class="text-lg sm:text-xl font-extrabold font-sans tabular-nums tracking-tight mt-1.5 text-slate-400 dark:text-[#8E9BA8]">—</div>
           <div id="ana-max-drawdown-sub" class="text-xs font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-1">Butuh ≥2 data historis</div>
@@ -1263,6 +1280,47 @@
         </div>
       </div>
 
+      <!-- Closing Book Archive Card (Buku Tutup Tahun - Read-Only Snapshot) -->
+      <div id="closing-book-card" class="hidden rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-base font-bold tracking-tight text-slate-900 dark:text-[#EEF2F6]">
+                Buku Tutup Tahun <span id="closing-book-year-label">2026</span>
+              </h3>
+              <span id="closing-book-date-badge" class="px-2.5 py-0.5 rounded-md text-xs font-sans tabular-nums font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">Arsip Terkunci</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-[#8E9BA8] mt-0.5">Potret immutable komposisi saham, valuasi, NAV, dan kas pada saat penutupan buku tahunan</p>
+          </div>
+          <button type="button" data-onclick="exportClosingBookCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] transition-colors">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span id="closing-book-csv-label">Export CSV Arsip</span>
+          </button>
+        </div>
+
+        <div id="closing-book-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-slate-200/80 dark:divide-white/[0.08] border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-[#0C1117]/40 text-xs"></div>
+
+        <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 z-10 backdrop-blur-md bg-slate-50/95 dark:bg-[#141C24]/95">
+              <tr class="border-b border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold text-slate-500 dark:text-[#8E9BA8]">
+                <th class="sticky-col-first py-3 px-4">Emiten</th>
+                <th class="py-3 px-3">Sektor</th>
+                <th class="py-3 px-3 text-right">Lembar / Lot</th>
+                <th class="py-3 px-3 text-right">Avg Beli</th>
+                <th class="py-3 px-3 text-right">Harga Tutup</th>
+                <th class="py-3 px-3 text-right">Modal</th>
+                <th class="py-3 px-3 text-right">Valuasi Akhir</th>
+                <th class="py-3 px-3 text-right">Unrealized P/L</th>
+                <th class="py-3 px-4 text-right">Bobot</th>
+              </tr>
+            </thead>
+            <tbody id="closing-book-holdings-body" class="divide-y divide-slate-200/60 dark:divide-white/[0.06] text-xs sm:text-sm"></tbody>
+            <tfoot id="closing-book-holdings-foot" class="bg-slate-50 dark:bg-[#0C1117]/80 border-t border-slate-200/80 dark:border-white/[0.1] text-xs sm:text-sm font-bold"></tfoot>
+          </table>
+        </div>
+      </div>
+
       <!-- Historical Daily NAV Curve -->
       <div id="nav-history-card" class="rounded-xl bg-white dark:bg-[#141C24] border border-slate-200/80 dark:border-white/[0.08] p-5">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
@@ -1278,6 +1336,9 @@
             <p class="text-xs text-slate-500 dark:text-[#8E9BA8] mt-0.5">Rekam jejak harian nilai unit penyertaan (netral terhadap top up &amp; withdraw)</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <select id="nav-history-year-select" data-onchange="onNavHistoryYearChange()" aria-label="Filter tahun kurva NAV" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:ring-1 focus:ring-[#10B981]">
+              <option value="ALL">Semua Tahun</option>
+            </select>
             <div class="seg-group" role="group" aria-label="Mode kurva NAV">
               <button type="button" data-nav-mode="nav" aria-pressed="true" data-onclick="setNavHistoryMode('nav')" class="seg-btn is-active">NAV</button>
               <button type="button" data-nav-mode="indexed" aria-pressed="false" data-onclick="setNavHistoryMode('indexed')" class="seg-btn">% vs IHSG</button>
@@ -1290,7 +1351,7 @@
             </div>
           </div>
         </div>
-        <p id="nav-history-empty-note" class="hidden text-xs text-slate-500 dark:text-[#8E9BA8] px-3.5 py-3 rounded-lg bg-slate-100/80 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.06] leading-relaxed"></p>
+        <p id="nav-history-empty-note" class="hidden text-xs text-slate-500 dark:text-[#8E9BA8] px-3.5 py-3 rounded-lg bg-slate-100 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.06] leading-relaxed"></p>
         <p id="nav-history-ihsg-note" class="hidden text-xs text-amber-600 dark:text-amber-400 px-3 py-2 mb-3 rounded-lg bg-amber-500/10 border border-amber-500/20 leading-relaxed"></p>
         <div id="nav-history-canvas-wrap" class="relative h-64 w-full">
           <canvas id="chart-nav-history"></canvas>
@@ -1347,7 +1408,7 @@
           <table class="w-full text-left border-collapse">
             <thead class="sticky top-0 z-10 backdrop-blur-md bg-slate-50/95 dark:bg-[#141C24]/95">
               <tr class="border-b border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold text-slate-500 dark:text-[#8E9BA8]">
-                <th class="py-3 px-5">Bulan</th>
+                <th class="sticky-col-first py-3 px-5">Bulan</th>
                 <th class="py-3 px-4 text-right">Portofolio (%)</th>
                 <th class="py-3 px-4 text-right">IHSG (%)</th>
                 <th class="py-3 px-4 text-right">LQ45 (%)</th>
@@ -1373,7 +1434,7 @@
           <table class="w-full text-left border-collapse">
             <thead class="sticky top-0 z-10 backdrop-blur-md bg-slate-50/95 dark:bg-[#141C24]/95">
               <tr class="border-b border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold text-slate-500 dark:text-[#8E9BA8]">
-                <th class="py-3 px-5">Tahun</th>
+                <th class="sticky-col-first py-3 px-5">Tahun</th>
                 <th class="py-3 px-4 text-right">Portofolio (%)</th>
                 <th class="py-3 px-4 text-right">IHSG (%)</th>
                 <th class="py-3 px-4 text-right">LQ45 (%)</th>
@@ -1455,7 +1516,10 @@
             <p class="text-xs text-slate-500 dark:text-[#8E9BA8] mt-0.5">Catatan lengkap penjualan saham beserta laba/rugi bersih setelah fee sekuritas</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" data-onclick="exportTableCSV('journal')" aria-label="Export jurnal transaksi ke CSV" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/70 dark:border-white/[0.08] transition-colors" title="Export Jurnal ke CSV">
+            <select id="journal-year-select" data-onchange="onJournalYearChange()" aria-label="Filter tahun jurnal TP/CL" class="px-2.5 py-2 rounded-lg text-xs sm:text-sm font-sans tabular-nums font-semibold bg-slate-100 dark:bg-[#0C1117] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:ring-1 focus:ring-[#10B981]">
+              <option value="ALL">Semua Tahun</option>
+            </select>
+            <button type="button" data-onclick="exportTableCSV('journal')" aria-label="Export jurnal transaksi ke CSV" class="touch-target-sm inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-[#0C1117] hover:bg-slate-200 dark:hover:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] border border-slate-200/70 dark:border-white/[0.08] transition-colors" title="Export Jurnal ke CSV">
               <i data-lucide="download" class="w-4 h-4"></i><span>CSV</span>
             </button>
             <button
@@ -1473,7 +1537,7 @@
           <table class="w-full text-left border-collapse">
             <thead class="sticky top-0 z-10 backdrop-blur-md bg-slate-50/95 dark:bg-[#141C24]/95">
               <tr class="border-b border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold text-slate-500 dark:text-[#8E9BA8]">
-                <th class="py-3 px-4">Tanggal</th>
+                <th class="sticky-col-first py-3 px-4">Tanggal</th>
                 <th class="py-3 px-3">Emiten</th>
                 <th class="py-3 px-3 text-right">Lembar / Lot</th>
                 <th class="py-3 px-3 text-right">Avg. Cost</th>
@@ -1554,7 +1618,7 @@
             </div>
 
             <div class="pt-3.5 border-t border-slate-200/70 dark:border-white/[0.07]">
-              <label class="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer select-none">
+              <label for="calc-include-ipot-fee" class="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer select-none">
                 <input type="checkbox" id="calc-include-ipot-fee" checked data-onchange="recalculateAverageSim()" class="w-4 h-4 rounded accent-[#10B981]" />
                 <span>Sertakan Fee Beli IPOT (0,19% All-In) ke dalam Avg. Price Baru</span>
               </label>
@@ -1626,7 +1690,7 @@
   <!-- ===================================================================== -->
 
   <!-- Modal 1: Beli / Tambah Saham (IPOT / Indo Premier PMK 131/2024 Engine) -->
-  <div id="modal-buy" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+  <div id="modal-buy" role="dialog" aria-modal="true" aria-labelledby="modal-buy-title" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop backdrop-blur-sm p-4 overflow-y-auto">
     <div class="modal-shell max-w-lg">
       <div class="modal-header">
         <div>
@@ -1671,7 +1735,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label for="buy-qty" class="modal-label mb-0">Jumlah</label>
+              <label for="buy-qty" class="modal-label modal-label-inline">Jumlah</label>
               <select id="buy-unit-mode" data-onchange="updateBuyPreview()" class="text-[11px] font-semibold text-[#10B981] bg-transparent focus:outline-none">
                 <option value="LOT">Lot (100 lbr)</option>
                 <option value="SHARES">Lembar</option>
@@ -1700,7 +1764,7 @@
           </div>
         </div>
 
-        <label class="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer select-none">
+        <label for="buy-deduct-cash" class="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer select-none">
           <input type="checkbox" id="buy-deduct-cash" checked data-onchange="updateBuyPreview()" class="w-4 h-4 rounded accent-[#10B981]" />
           <span>Potong Saldo Kas RDN sesuai Net Amount</span>
         </label>
@@ -1768,11 +1832,11 @@
   </div>
 
   <!-- Modal 2: Jual / Withdraw Saham (IPOT / Indo Premier Sell Fee 0,29% Engine) -->
-  <div id="modal-sell" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+  <div id="modal-sell" role="dialog" aria-modal="true" aria-labelledby="modal-sell-title" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop backdrop-blur-sm p-4 overflow-y-auto">
     <div class="modal-shell max-w-lg">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Jual / Withdraw Saham: <span id="sell-ticker-label" class="text-[#10B981] font-sans"></span></h3>
+          <h3 id="modal-sell-title" class="modal-title">Jual / Withdraw Saham: <span id="sell-ticker-label" class="text-[#10B981] font-sans"></span></h3>
           <p class="modal-subtitle">Perhitungan Fee Jual IPOT (termasuk Sales Tax PPh 0,10% &amp; VAT 12%)</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-sell')" aria-label="Tutup modal jual saham" class="modal-close-btn">
@@ -1795,11 +1859,11 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label for="sell-shares" class="modal-label mb-0">Lembar Dijual</label>
+              <label for="sell-shares" class="modal-label modal-label-inline">Lembar Dijual</label>
               <div class="flex gap-1">
-                <button type="button" data-onclick="setSellFraction(0.25)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] text-[10px] font-sans tabular-nums font-semibold">25%</button>
-                <button type="button" data-onclick="setSellFraction(0.5)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] text-[10px] font-sans tabular-nums font-semibold">50%</button>
-                <button type="button" data-onclick="setSellFraction(1)" class="px-1.5 py-0.5 rounded bg-[#10B981]/15 text-[#10B981] text-[10px] font-sans tabular-nums font-bold">100%</button>
+                <button type="button" data-onclick="setSellFraction(0.25)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] text-[11px] font-sans tabular-nums font-semibold">25%</button>
+                <button type="button" data-onclick="setSellFraction(0.5)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-[#EEF2F6] text-[11px] font-sans tabular-nums font-semibold">50%</button>
+                <button type="button" data-onclick="setSellFraction(1)" class="px-1.5 py-0.5 rounded bg-[#10B981]/15 text-[#10B981] text-[11px] font-sans tabular-nums font-bold">100%</button>
               </div>
             </div>
             <input type="text" inputmode="numeric" data-num-input="int" id="sell-shares" required data-oninput="updateSellPreview()" class="modal-input" />
@@ -1836,7 +1900,7 @@
           </div>
         </div>
 
-        <label class="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer select-none">
+        <label for="sell-add-cash" class="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer select-none">
           <input type="checkbox" id="sell-add-cash" checked class="w-4 h-4 rounded accent-[#10B981]" />
           <span>Masukkan Net Proceeds ke Saldo Kas RDN</span>
         </label>
@@ -1890,11 +1954,11 @@
   </div>
 
   <!-- Modal 3: Catat Dividen Tunai -->
-  <div id="modal-dividend" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+  <div id="modal-dividend" role="dialog" aria-modal="true" aria-labelledby="modal-dividend-title" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop backdrop-blur-sm p-4 overflow-y-auto">
     <div class="modal-shell max-w-md">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Catat Dividen Tunai</h3>
+          <h3 id="modal-dividend-title" class="modal-title">Catat Dividen Tunai</h3>
           <p class="modal-subtitle">Menambah saldo kas &amp; valuasi tanpa mengubah jumlah unit penyertaan</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-dividend')" aria-label="Tutup modal dividen" class="modal-close-btn">
@@ -1902,7 +1966,7 @@
         </button>
       </div>
       <form data-onsubmit="handleAddDividend(event)" class="p-5 space-y-4">
-        <div class="p-3 rounded-xl bg-[#10B981]/10 border border-[#10B981]/20 text-xs text-slate-700 dark:text-[#EEF2F6] leading-relaxed">
+        <div class="p-3 rounded-xl bg-[#10B981]/10 border border-[#10B981]/25 text-xs text-slate-700 dark:text-[#EEF2F6] leading-relaxed">
           Dividen menambah <strong>Saldo Kas</strong> &amp; <strong>Valuasi Portofolio</strong> tanpa menambah Unit Penyertaan, sehingga <strong>Harga Unit (NAV/Unit)</strong> dan <strong>% Kinerja</strong> naik otomatis.
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -1913,10 +1977,10 @@
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label for="div-date" class="modal-label mb-0">Tanggal Cair</label>
+              <label for="div-date" class="modal-label modal-label-inline">Tanggal Cair</label>
               <div class="flex items-center gap-1">
-                <button type="button" data-onclick="setDividendQuickDate('TODAY')" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] hover:bg-[#10B981]/20 text-[10px] font-semibold text-slate-600 dark:text-[#EEF2F6]">Hari Ini</button>
-                <button type="button" data-onclick="setDividendQuickDate('NEXT_YEAR')" class="px-1.5 py-0.5 rounded bg-[#10B981]/15 hover:bg-[#10B981]/25 text-[10px] font-sans tabular-nums font-bold text-[#10B981]">+1 Thn</button>
+                <button type="button" data-onclick="setDividendQuickDate('TODAY')" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] hover:bg-[#10B981]/20 text-[11px] font-semibold text-slate-600 dark:text-[#EEF2F6]">Hari Ini</button>
+                <button type="button" data-onclick="setDividendQuickDate('NEXT_YEAR')" class="px-1.5 py-0.5 rounded bg-[#10B981]/15 hover:bg-[#10B981]/25 text-[11px] font-sans tabular-nums font-bold text-[#10B981]">+1 Thn</button>
               </div>
             </div>
             <input type="date" id="div-date" required data-onclick="try{this.showPicker()}catch(e){}" class="modal-input text-xs" />
@@ -1932,7 +1996,7 @@
           <label for="div-note" class="modal-label">Keterangan (Opsional)</label>
           <input type="text" id="div-note" placeholder="Dividen Final / Interim" class="modal-input text-xs font-normal" />
         </div>
-        <label class="flex items-start gap-2 text-xs text-slate-600 dark:text-[#8E9BA8] cursor-pointer select-none">
+        <label for="div-sync-schedule" class="flex items-start gap-2 text-xs text-slate-600 dark:text-[#8E9BA8] cursor-pointer select-none">
           <input type="checkbox" id="div-sync-schedule" checked class="w-4 h-4 mt-0.5 rounded accent-[#10B981]" />
           <span>Otomatis hitung &amp; simpan estimasi DPS + bulan cair ke grafik proyeksi jika emiten ini belum memiliki jadwal dividen</span>
         </label>
@@ -1945,11 +2009,11 @@
   </div>
 
   <!-- Modal 3B: Atur Estimasi DPS & Jadwal Pencairan Dividen per Emiten -->
-  <div id="modal-dividend-schedule" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+  <div id="modal-dividend-schedule" role="dialog" aria-modal="true" aria-labelledby="modal-dividend-schedule-title" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop backdrop-blur-sm p-4 overflow-y-auto">
     <div class="modal-shell max-w-md">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Atur Proyeksi Dividen: <span id="sched-ticker-label" class="text-[#10B981] font-sans"></span></h3>
+          <h3 id="modal-dividend-schedule-title" class="modal-title">Atur Proyeksi Dividen: <span id="sched-ticker-label" class="text-[#10B981] font-sans"></span></h3>
           <p class="modal-subtitle">Estimasi Dividen per Lembar (DPS) &amp; Bulan Pembayaran</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-dividend-schedule')" aria-label="Tutup modal jadwal dividen" class="modal-close-btn">
@@ -2000,11 +2064,11 @@
   </div>
 
   <!-- Modal 4: Bulk Update Harga Pasar -->
-  <div id="modal-bulk-price" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+  <div id="modal-bulk-price" role="dialog" aria-modal="true" aria-labelledby="modal-bulk-price-title" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop backdrop-blur-sm p-4 overflow-y-auto">
     <div class="modal-shell max-w-lg">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Update Harga Pasar Sekaligus</h3>
+          <h3 id="modal-bulk-price-title" class="modal-title">Update Harga Pasar Sekaligus</h3>
           <p class="modal-subtitle">Sesuaikan harga pasar seluruh emiten portofolio secara cepat</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-bulk-price')" aria-label="Tutup modal update harga" class="modal-close-btn">
@@ -2022,11 +2086,11 @@
   </div>
 
   <!-- Modal 5: Edit Saldo Kas -->
-  <div id="modal-cash" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+  <div id="modal-cash" role="dialog" aria-modal="true" aria-labelledby="modal-cash-title" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop backdrop-blur-sm p-4 overflow-y-auto">
     <div class="modal-shell max-w-md">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Rekonsiliasi Saldo Kas (RDN)</h3>
+          <h3 id="modal-cash-title" class="modal-title">Rekonsiliasi Saldo Kas (RDN)</h3>
           <p class="modal-subtitle">Penyesuaian bunga RDN, pajak, atau biaya administrasi</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-cash')" aria-label="Tutup modal saldo kas" class="modal-close-btn">
@@ -2050,11 +2114,11 @@
   </div>
 
   <!-- Modal 9: Edit Data Emiten -->
-  <div id="modal-edit-holding" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+  <div id="modal-edit-holding" role="dialog" aria-modal="true" aria-labelledby="modal-edit-holding-title" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop backdrop-blur-sm p-4 overflow-y-auto">
     <div class="modal-shell max-w-lg">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Edit Data Emiten: <span id="edit-holding-title-ticker" class="text-[#10B981] font-sans"></span></h3>
+          <h3 id="modal-edit-holding-title" class="modal-title">Edit Data Emiten: <span id="edit-holding-title-ticker" class="text-[#10B981] font-sans"></span></h3>
           <p class="modal-subtitle">Koreksi kode emiten, nama, jumlah lembar/lot, average price, atau harga pasar</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-edit-holding')" aria-label="Tutup modal edit emiten" class="modal-close-btn">
@@ -2078,8 +2142,8 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label for="edit-holding-shares" class="modal-label mb-0">Jumlah Lembar</label>
-              <span id="edit-prev-lots" class="text-[10px] font-sans tabular-nums text-[#10B981] font-semibold">0,00 lot</span>
+              <label for="edit-holding-shares" class="modal-label modal-label-inline">Jumlah Lembar</label>
+              <span id="edit-prev-lots" class="text-[11px] font-sans tabular-nums text-[#10B981] font-semibold">0,00 lot</span>
             </div>
             <input type="text" inputmode="numeric" data-num-input="int" id="edit-holding-shares" required data-oninput="updateEditHoldingPreview()" class="modal-input" />
           </div>
@@ -2104,7 +2168,7 @@
           </div>
         </div>
 
-        <label class="flex items-start gap-2 text-xs font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer select-none pt-0.5">
+        <label for="edit-holding-adjust-cash" class="flex items-start gap-2 text-xs font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer select-none pt-0.5">
           <input type="checkbox" id="edit-holding-adjust-cash" data-onchange="updateEditHoldingPreview()" class="w-4 h-4 mt-0.5 rounded accent-[#10B981]" />
           <span>Sesuaikan Saldo Kas RDN otomatis berdasarkan selisih perubahan Cost/Modal (centang jika koreksi ini memengaruhi kas RDN)</span>
         </label>
@@ -2140,7 +2204,7 @@
 
         <details id="edit-holding-split-details" class="pt-3 border-t border-slate-200/70 dark:border-white/[0.07]">
           <summary class="text-xs font-semibold text-slate-600 dark:text-[#8E9BA8] hover:text-slate-900 dark:hover:text-[#EEF2F6] select-none">
-            Corporate Action: Stock Split / Reverse Split
+            Corporate Action: Stock Split / Reverse Split <span class="font-normal text-[11px] text-slate-500 dark:text-[#8E9BA8]">(ubah jumlah lembar &amp; harga proporsional, NAV tetap)</span>
           </summary>
           <div class="modal-preview-box mt-2.5 space-y-2.5">
             <div class="grid grid-cols-2 gap-3">
@@ -2166,11 +2230,11 @@
   </div>
 
   <!-- Modal 6: Manual Journal TP/CL -->
-  <div id="modal-manual-journal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+  <div id="modal-manual-journal" role="dialog" aria-modal="true" aria-labelledby="modal-manual-journal-title" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop backdrop-blur-sm p-4 overflow-y-auto">
     <div class="modal-shell max-w-md">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Catat Historis TP / CL Manual</h3>
+          <h3 id="modal-manual-journal-title" class="modal-title">Catat Historis TP / CL Manual</h3>
           <p class="modal-subtitle">Tambahkan riwayat Realized Profit/Loss tanpa mengubah posisi aktif</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-manual-journal')" aria-label="Tutup modal jurnal manual" class="modal-close-btn">
@@ -2215,11 +2279,11 @@
   </div>
 
   <!-- Modal 7: Cloud Status & Deployment Info -->
-  <div id="modal-cloud" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+  <div id="modal-cloud" role="dialog" aria-modal="true" aria-labelledby="modal-cloud-title" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop backdrop-blur-sm p-4 overflow-y-auto">
     <div class="modal-shell max-w-md">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Sinkronisasi &amp; Penyimpanan Data</h3>
+          <h3 id="modal-cloud-title" class="modal-title">Sinkronisasi &amp; Penyimpanan Data</h3>
           <p class="modal-subtitle">Status penyimpanan browser lokal &amp; sinkronisasi Cloud</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-cloud')" aria-label="Tutup modal status penyimpanan" class="modal-close-btn">
@@ -2238,7 +2302,7 @@
           </div>
         </div>
         <p class="text-slate-500 dark:text-[#8E9BA8] leading-relaxed">
-          Data portofolio tersimpan otomatis secara lokal di browser Anda (dan ke Cloud jika konfigurasi Firebase tersedia). Gunakan tombol <strong class="text-slate-700 dark:text-[#EEF2F6]">Export JSON</strong> di header untuk mencadangkan atau memindahkan data antar perangkat.
+          Data portofolio tersimpan otomatis secara lokal di browser Anda (dan ke Cloud jika konfigurasi Firebase tersedia). Gunakan <strong class="text-slate-700 dark:text-[#EEF2F6]">Export JSON</strong> di menu <strong class="text-slate-700 dark:text-[#EEF2F6]">Data</strong> pada header untuk mencadangkan atau memindahkan data antar perangkat.
         </p>
         <div class="flex justify-end">
           <button type="button" data-onclick="closeModal('modal-cloud')" class="modal-btn-secondary">Tutup</button>
@@ -2248,7 +2312,7 @@
   </div>
 
   <!-- Modal 8: Custom Confirmation Dialog (Replaces browser confirm()) -->
-  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+  <div id="modal-confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-title" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop backdrop-blur-sm p-4">
     <div class="modal-shell max-w-sm p-5 space-y-4">
       <div class="flex items-start gap-3">
         <div class="p-2 rounded-xl bg-rose-500/10 text-rose-500 shrink-0">
@@ -2259,7 +2323,12 @@
           <p id="confirm-message" class="text-xs text-slate-500 dark:text-[#8E9BA8] mt-1 leading-relaxed">Apakah Anda yakin?</p>
         </div>
       </div>
-      <div class="flex justify-end gap-2">
+      <div id="confirm-checkbox-wrap" class="hidden flex items-start gap-2.5 p-3 rounded-lg bg-slate-50 dark:bg-[#0C1117] border border-slate-200/70 dark:border-white/[0.08]">
+        <input type="checkbox" id="confirm-checkbox" class="mt-0.5 w-4 h-4 rounded accent-[#10B981]" />
+        <label id="confirm-checkbox-label" for="confirm-checkbox" class="text-[11px] leading-relaxed text-slate-700 dark:text-[#EEF2F6] cursor-pointer"></label>
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button type="button" id="confirm-extra-btn" class="hidden modal-btn-secondary mr-auto"></button>
         <button type="button" data-onclick="closeModal('modal-confirm')" class="modal-btn-secondary">Batal</button>
         <button type="button" id="confirm-ok-btn" class="modal-btn-danger">Ya, Lanjutkan</button>
       </div>
@@ -2267,11 +2336,11 @@
   </div>
 
   <!-- Modal 10: Tutup Buku / Ganti Tahun (Multi-Year Rollover) -->
-  <div id="modal-year-rollover" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+  <div id="modal-year-rollover" role="dialog" aria-modal="true" aria-labelledby="modal-year-rollover-title" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop backdrop-blur-sm p-4 overflow-y-auto">
     <div class="modal-shell max-w-md">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Tutup Buku &amp; Mulai Tahun Baru</h3>
+          <h3 id="modal-year-rollover-title" class="modal-title">Tutup Buku &amp; Mulai Tahun Baru</h3>
           <p class="modal-subtitle">Kunci kinerja akhir tahun &amp; reset benchmark YTD ke 0,00%</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-year-rollover')" aria-label="Tutup modal tutup buku" class="modal-close-btn">
@@ -2331,11 +2400,11 @@
   </div>
 
   <!-- Modal 11: Setup / Kalibrasi Awal Unit Penyertaan (NAV Baseline) -->
-  <div id="modal-baseline" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+  <div id="modal-baseline" role="dialog" aria-modal="true" aria-labelledby="modal-baseline-title" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop backdrop-blur-sm p-4 overflow-y-auto">
     <div class="modal-shell max-w-lg">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Kalibrasi Parameter Awal Unit (NAV)</h3>
+          <h3 id="modal-baseline-title" class="modal-title">Kalibrasi Parameter Awal Unit (NAV)</h3>
           <p class="modal-subtitle">Sesuaikan patokan Modal Awal &amp; Harga Unit Awal dengan portofolio pribadi Anda</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-baseline')" aria-label="Tutup modal kalibrasi NAV" class="modal-close-btn">
@@ -2351,7 +2420,7 @@
           <p class="text-[11px] text-slate-600 dark:text-[#8E9BA8] leading-relaxed">
             Gunakan total <strong class="text-slate-800 dark:text-[#EEF2F6]">Cost Saham + Saldo Kas</strong> Anda saat ini sebagai patokan awal dengan <strong class="text-slate-800 dark:text-[#EEF2F6]">Harga Unit Awal = 1.000,0000</strong> agar % Kinerja Portofolio langsung mencerminkan profit/loss riil Anda.
           </p>
-          <label class="flex items-center gap-2 text-[11px] font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer select-none">
+          <label for="base-clear-template-mutations" class="flex items-center gap-2 text-[11px] font-medium text-slate-700 dark:text-[#EEF2F6] cursor-pointer select-none">
             <input type="checkbox" id="base-clear-template-mutations" checked class="w-4 h-4 rounded accent-[#10B981]" />
             <span>Hapus riwayat mutasi bawaan template (Jan–Okt 2026)</span>
           </label>
@@ -2407,11 +2476,11 @@
   </div>
 
   <!-- Modal 12: Backup Terenkripsi (AES-GCM) & Import / Pulihkan Data JSON -->
-  <div id="modal-import" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+  <div id="modal-import" role="dialog" aria-modal="true" aria-labelledby="modal-import-title" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop backdrop-blur-sm p-4 overflow-y-auto">
     <div class="modal-shell max-w-lg">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title">Backup Terenkripsi &amp; Pulihkan Data JSON</h3>
+          <h3 id="modal-import-title" class="modal-title">Backup Terenkripsi &amp; Pulihkan Data JSON</h3>
           <p id="backup-status-subtitle" class="modal-subtitle">Export backup terenkripsi AES-256-GCM atau pulihkan dari file .json</p>
         </div>
         <button type="button" data-onclick="closeModal('modal-import')" aria-label="Tutup modal backup dan import" class="modal-close-btn">
@@ -2427,13 +2496,13 @@
               <i data-lucide="lock" class="w-3.5 h-3.5 text-[#10B981]"></i>
               <span>Enkripsi / Dekripsi Backup (Web Crypto AES-256-GCM)</span>
             </span>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#10B981]/10 text-[#10B981]">PBKDF2 100k</span>
+            <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#10B981]/10 text-[#10B981]">PBKDF2 100k</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input
               type="password"
               id="backup-crypto-password"
-              placeholder="Password enkripsi / dekripsi (min. 4 karakter)..."
+              placeholder="Password AES-256 (min. 4 karakter)"
               autocomplete="off"
               class="flex-1 modal-input text-xs font-normal"
             />
@@ -2488,7 +2557,7 @@
         <!-- Direct Paste JSON Fallback -->
         <form data-onsubmit="handleImportPasteSubmit(event)" class="space-y-2.5 pt-2 border-t border-slate-200/80 dark:border-white/[0.08]">
           <div class="flex items-center justify-between">
-            <label for="import-json-textarea" class="modal-label mb-0">
+            <label for="import-json-textarea" class="modal-label modal-label-inline">
               Atau Tempel (Paste) Isi JSON di Sini:
             </label>
             <button
@@ -2515,7 +2584,7 @@
   </div>
 
   <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-container" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- ===================================================================== -->
   <!-- APPLICATION LOGIC & STORAGE MODULE                                    -->

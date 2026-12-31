@@ -2,7 +2,7 @@
 // CHART.JS HELPERS & SHARED CHART RENDERERS (./js/charts.js)
 // =========================================================================
 
-import { formatNum, formatIDR, formatPct, colorClass } from "./format.js";
+import { formatNum, formatIDR, formatPct, colorClass, isPrivacyMode } from "./format.js";
 import { EMITEN_PALETTE, resolveHoldingSector } from "./state.js";
 
 export const CHART_FONT_FAMILY = "'Plus Jakarta Sans', system-ui, sans-serif";
@@ -144,9 +144,9 @@ export function renderBenchmarkBars({ state }, m) {
   const maxAbs = Math.max(5, ...items.map((i) => Math.abs(i.val)));
 
   const axisHeaderHTML = `
-    <div class="flex items-center justify-between text-[10px] font-sans tabular-nums text-slate-400 pb-1 border-b border-slate-100 dark:border-slate-800/70">
+    <div class="flex items-center justify-between text-[11px] font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] pb-1 border-b border-slate-100 dark:border-slate-800/70">
       <span>&larr; Negatif (-)</span>
-      <span class="font-bold text-slate-500 dark:text-slate-400">0,00%</span>
+      <span class="font-bold text-slate-600 dark:text-slate-300">0,00%</span>
       <span>Positif (+) &rarr;</span>
     </div>
   `;
@@ -165,11 +165,11 @@ export function renderBenchmarkBars({ state }, m) {
 
       const alphaBadgeHTML =
         item.alphaVsPorto !== null
-          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-sans tabular-nums font-semibold ${
+          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[11px] font-sans tabular-nums font-semibold ${
               item.alphaVsPorto >= 0
                 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                 : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-            }">Porto ${formatPct(item.alphaVsPorto)}</span>`
+            }">Alpha ${formatPct(item.alphaVsPorto)}</span>`
           : "";
 
       return `
@@ -222,7 +222,7 @@ export function renderCalculatorChart(charts, curAvg, newAvg, buyPrice, targetPr
       },
       plugins: {
         legend: { display: false },
-        tooltip: { callbacks: { label: (ctx) => ` Rp ${formatNum(ctx.raw, 2)}` } }
+        tooltip: { callbacks: { label: (ctx) => (isPrivacyMode() ? " Rp ••••••" : ` Rp ${formatNum(ctx.raw, 2)}`) } }
       }
     }
   });

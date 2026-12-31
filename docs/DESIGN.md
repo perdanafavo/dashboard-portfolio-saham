@@ -13,7 +13,7 @@ Dokumen *Single Source of Truth* (SSOT) untuk arah visual, token warna (Dark & L
      - **Monochrome High-Contrast CTA (`.btn-primary`, `.modal-btn-primary`):** Tombol aksi primer lintas 6 tab & 13 modal memakai putih `#EEF2F6` (teks `#0C1117`) di Dark Mode dan `#0F172A` (teks putih) di Light Mode agar terpisah tegas dari warna sinyal finansial.
      - **Emerald (`#10B981`):** Khusus sinyal pertumbuhan NAV/TWR, status profit, dan indikator tab aktif (garis bawah).
      - **Rose (`#F43F5E` / `#E11D48`):** Aksi jual, aksi destruktif (Hapus/Reset), error, dan status rugi.
-     - **Netral Slate/Muted:** Header ringkas (3 kontrol kanan: dropdown `<details>` `Data`, Privacy, Theme), tombol toolbar sekunder, segmented controls (`.seg-group`/`.seg-btn`), dan `.row-actions` (redup `0.48` pada desktop `@media (hover: hover)`, penuh saat `:hover` / `:focus-within`).
+     - **Netral Slate/Muted:** Header ringkas (3 kontrol kanan: dropdown `<details>` `Data`, Privacy, Theme), tombol toolbar sekunder, segmented controls (`.seg-group`/`.seg-btn`), dan `.row-actions` (selalu `opacity: 1` agar tombol aksi jelas aktif, tidak tampak *disabled*).
   3. **Tab Garis Bawah (*Underline*) & Tap Target Mobile:** Navigasi 6 tab memakai class semantik `.tab-btn` / `.tab-btn.is-active` (`min-height: 44px` di mobile, tanpa kapsul hijau penuh).
   4. **Istilah Saham Familiar:** Pertahankan istilah bursa yang sudah umum di aplikasi sekuritas Indonesia (`Avg. Price`, `Valuation`, `TWR`, `Unrealized P/L`).
 
@@ -52,6 +52,7 @@ Seluruh 13 modal dialog (`#modal-buy`, `#modal-sell`, `#modal-dividend`, `#modal
 
 | Class Semantik | Peran & Spesifikasi Visual |
 | :--- | :--- |
+| `.modal-backdrop` | Latar overlay modal (`rgba(2, 6, 23, 0.75)` + `backdrop-blur-sm`; menggantikan `bg-slate-950/75` yang tidak terkompilasi) |
 | `.modal-shell` | Kontainer kartu modal (`rounded-xl`, Light `#FFFFFF` / Dark `#141C24`, hairline border, shadow halus) |
 | `.modal-header` | Header modal (`px-5 py-4`, flex justify-between, hairline border-bottom) |
 | `.modal-title` | Judul modal (`text-base font-bold`, Light `#0F172A` / Dark `#EEF2F6`) |
@@ -63,8 +64,10 @@ Seluruh 13 modal dialog (`#modal-buy`, `#modal-sell`, `#modal-dividend`, `#modal
 | `.modal-preview-box` | Kotak ringkasan kalkulasi / *Live Trade Confirmation* (`p-3.5 rounded-xl text-xs font-sans tabular-nums`, Light `#F8FAFC` / Dark `#0C1117`, hairline border) |
 | `.modal-subbox` | Sub-kotak rincian komponen fee di dalam `.modal-preview-box` (Light `#FFFFFF` / Dark `#141C24`, hairline border) |
 | `.btn-primary` / `.modal-btn-primary` | Tombol aksi primer Monochrome High-Contrast (Dark: `#EEF2F6` teks `#0C1117`, Light: `#0F172A` teks `#FFFFFF`) |
-| `.modal-btn-danger` | Tombol aksi jual / konfirmasi hapus (`px-4 py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition-colors`) |
+| `.modal-btn-danger` | Tombol aksi jual / konfirmasi hapus (`px-4 py-2 rounded-lg text-xs font-bold`, `#e11d48` dengan hover `#be123c` kontras ≥6,1:1) |
 | `.modal-btn-secondary` | Tombol Batal / Tutup (`px-4 py-2 rounded-lg text-xs font-semibold`, Light `#F1F5F9` / Dark `rgba(255,255,255,0.04)`, hairline border) |
+| `.sticky-col-first` | Kolom pertama tabel lebar sticky pada `<1024px` (Mobile/Tablet) agar identitas emiten/tanggal tetap terlihat saat scroll horizontal |
+| `.dot-sep`, `.kbd-hint`, `.touch-target-sm` | Separator netral Dark/Light, hint `<kbd>` kontras ≥5,8:1, dan target sentuh mobile `min-height: 40px` |
 
 ---
 

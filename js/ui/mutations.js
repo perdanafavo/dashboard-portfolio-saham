@@ -29,6 +29,10 @@ export function createMutationsUI(ctx) {
     selectedMutationsYear = null;
   };
 
+  window.getSelectedMutationsViewYear = function () {
+    return selectedMutationsYear;
+  };
+
   function updateMutationPreview() {
     const m = ctx.computeMetrics();
     const type = document.getElementById("mut-type")?.value || "TOPUP";
@@ -164,17 +168,31 @@ export function createMutationsUI(ctx) {
     const idx = state.mutations.findIndex((item) => item.id === mutId);
     if (idx < 0) return;
     const item = state.mutations[idx];
+    const amt = Number(item.amount) || 0;
+    const isTopup = item.type === "TOPUP";
+    const cashActionLabel = isTopup
+      ? `Sekalian kurangi Saldo Kas RDN sebesar ${formatIDR(amt)}`
+      : `Sekalian kembalikan ${formatIDR(amt)} ke Saldo Kas RDN`;
     ctx.askConfirm(
       "Hapus Riwayat Mutasi Dana?",
-      `Mutasi ${item.type} sebesar ${formatIDR(item.amount)} akan dihapus dan unit penyertaan akan dihitung ulang.`,
-      () => {
+      `Mutasi ${item.type} sebesar ${formatIDR(amt)} akan dihapus dan unit penyertaan akan dihitung ulang.`,
+      ({ checked } = {}) => {
         const curState = ctx.getState();
         const curIdx = curState.mutations.findIndex((m) => m.id === mutId);
         if (curIdx < 0) return;
         const yr = Number(String(item.date || "").slice(0, 4));
         curState.mutations.splice(curIdx, 1);
+        if (checked) {
+          curState.cash = isTopup
+            ? Math.max(0, (Number(curState.cash) || 0) - amt)
+            : (Number(curState.cash) || 0) + amt;
+        }
         syncAnnualTopUpForYear(curState, yr);
-        ctx.commitStateChange("Riwayat mutasi dihapus");
+        ctx.commitStateChange(checked ? "Riwayat mutasi dihapus & Saldo Kas RDN disinkronkan" : "Riwayat mutasi dihapus (Kas RDN tidak diubah)");
+      },
+      {
+        checkboxLabel: cashActionLabel,
+        checkboxChecked: true
       }
     );
   }
@@ -184,43 +202,6 @@ export function createMutationsUI(ctx) {
     const m = ctx.computeMetrics();
     const dateInput = document.getElementById("mut-date");
     if (dateInput && !dateInput.value) dateInput.value = getTodayISO();
-
-    let totalTopup = 0;
-    let topupCount = 0;
-    let totalWithdraw = 0;
-    let withdrawCount = 0;
-
-    for (const mut of state.mutations) {
-      const amt = Number(mut.amount) || 0;
-      if (mut.type === "TOPUP") {
-        totalTopup += amt;
-        topupCount++;
-      } else {
-        totalWithdraw += amt;
-        withdrawCount++;
-      }
-    }
-
-    document.getElementById("mut-kpi-paidin").textContent = formatIDR(m.totalPaidInCapital);
-    document.getElementById("mut-kpi-paidin-sub").textContent = `Modal Awal: ${formatIDR(m.initCap)}`;
-    document.getElementById("mut-kpi-total-topup").textContent = `+${formatIDR(totalTopup)}`;
-    document.getElementById("mut-kpi-topup-count").textContent = `${topupCount}x transaksi masuk`;
-    document.getElementById("mut-kpi-total-withdraw").textContent = formatIDR(totalWithdraw);
-    document.getElementById("mut-kpi-withdraw-count").textContent = `${withdrawCount}x penarikan dana`;
-    document.getElementById("mut-kpi-total-units").textContent = formatNum(m.totalUnits, 4);
-    document.getElementById("mut-kpi-nav-sub").textContent = `NAV Saat Ini: ${formatNum(m.currentNav, 4)}`;
-
-    const sampleUnits = m.currentNav > 0 ? 10000000 / m.currentNav : 0;
-    document.getElementById("mut-neutrality-nav").textContent = formatNum(m.currentNav, 4);
-    document.getElementById("mut-neutrality-units").textContent = `+${formatNum(sampleUnits, 4)} unit`;
-    document.getElementById("mut-neutrality-twr").textContent = formatPct(m.ytdReturnPct);
-
-    document.getElementById("mut-summary-badge").innerHTML = `Total Modal Disetor: <strong class="text-slate-900 dark:text-[#EEF2F6]">${formatIDR(m.totalPaidInCapital)}</strong>`;
-    const mutNavInp = document.getElementById("mut-nav-price");
-    if (mutNavInp && mutNavInp.dataset.userEdited !== "1") {
-      setNumInput(mutNavInp, m.currentNav > 0 ? m.currentNav : m.initNav, 4);
-    }
-    updateMutationPreview();
 
     const activeYr = Number(state.meta?.activeYear) || new Date().getFullYear();
     const archiveMap = state.mutationsHistoryByYear && typeof state.mutationsHistoryByYear === "object" && !Array.isArray(state.mutationsHistoryByYear)
@@ -247,34 +228,58 @@ export function createMutationsUI(ctx) {
       }
     }
 
+    const archiveBook = isArchiveView ? (state.closingBooksByYear?.[selectedMutationsYear] || null) : null;
     const archiveBanner = document.getElementById("mut-archive-banner");
     if (archiveBanner) {
       if (isArchiveView) {
         archiveBanner.classList.remove("hidden");
-        archiveBanner.textContent = `Mode Arsip Tahun ${selectedMutationsYear} (Hanya Baca) — riwayat ini sudah dikunci saat Tutup Buku.`;
+        archiveBanner.textContent = archiveBook
+          ? `Mode Arsip Tahun ${selectedMutationsYear} (Hanya Baca) — dilengkapi Saldo Awal & Penutupan dari Buku Tutup Tahun ${selectedMutationsYear}.`
+          : `Mode Arsip Tahun ${selectedMutationsYear} (Hanya Baca) — riwayat ini sudah dikunci saat Tutup Buku.`;
       } else {
         archiveBanner.classList.add("hidden");
       }
     }
 
     const activeList = isArchiveView ? archiveMap[selectedMutationsYear] : state.mutations;
+    let totalTopup = 0;
+    let topupCount = 0;
+    let totalWithdraw = 0;
+    let withdrawCount = 0;
+
+    for (const mut of activeList) {
+      const amt = Number(mut.amount) || 0;
+      if (mut.type === "TOPUP") {
+        totalTopup += amt;
+        topupCount++;
+      } else {
+        totalWithdraw += amt;
+        withdrawCount++;
+      }
+    }
+
+    const startCap = isArchiveView ? (archiveBook ? Number(archiveBook.summary.initialCapital) || 0 : 0) : m.initCap;
+    const startNav = isArchiveView ? (archiveBook ? Number(archiveBook.summary.initialNav) || 0 : 0) : m.initNav;
+    const startUnits = isArchiveView ? (archiveBook ? Number(archiveBook.summary.initialUnits) || 0 : 0) : m.initUnits;
+
     const sorted = [...activeList].sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    let runningPaidIn = isArchiveView ? 0 : m.initCap;
-    let runningUnits = isArchiveView ? 0 : m.initUnits;
+    let runningPaidIn = startCap;
+    let runningUnits = startUnits;
     let viewTopup = 0;
     let viewWithdraw = 0;
 
     const tbody = document.getElementById("mutations-table-body");
-    let rowsHTML = isArchiveView
+    const showOpeningRow = !isArchiveView || Boolean(archiveBook);
+    let rowsHTML = !showOpeningRow
       ? ""
       : `
       <tr class="bg-slate-50/50 dark:bg-[#0C1117]/40">
-        <td class="py-3 px-4 font-sans tabular-nums text-xs font-medium text-slate-500 dark:text-[#8E9BA8] whitespace-nowrap">Saldo Awal</td>
-        <td class="py-3 px-3 text-slate-600 dark:text-[#EEF2F6]">Modal Awal Dasar Unit</td>
+        <td class="sticky-col-first py-3 px-4 font-sans tabular-nums text-xs font-medium text-slate-500 dark:text-[#8E9BA8] whitespace-nowrap">Saldo Awal${isArchiveView ? ` ${selectedMutationsYear}` : ""}</td>
+        <td class="py-3 px-3 text-slate-600 dark:text-[#EEF2F6]">Modal Awal Dasar Unit${isArchiveView ? ` (${selectedMutationsYear})` : ""}</td>
         <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-200/80 dark:bg-[#0C1117] text-slate-700 dark:text-[#8E9BA8] border border-slate-300/60 dark:border-white/[0.08]">Awal</span></td>
-        <td class="py-3 px-3 text-right font-sans tabular-nums text-slate-700 dark:text-[#EEF2F6] whitespace-nowrap">${formatIDR(m.initCap)}</td>
-        <td class="py-3 px-3 text-right font-sans tabular-nums text-slate-600 dark:text-[#8E9BA8] whitespace-nowrap">${formatNum(m.initNav, 4)}</td>
-        <td class="py-3 px-3 text-right font-sans tabular-nums text-sky-600 dark:text-sky-400 whitespace-nowrap">+${formatNum(m.initUnits, 4)}</td>
+        <td class="py-3 px-3 text-right font-sans tabular-nums text-slate-700 dark:text-[#EEF2F6] whitespace-nowrap">${formatIDR(startCap)}</td>
+        <td class="py-3 px-3 text-right font-sans tabular-nums text-slate-600 dark:text-[#8E9BA8] whitespace-nowrap">${formatNum(startNav, 4)}</td>
+        <td class="py-3 px-3 text-right font-sans tabular-nums text-sky-600 dark:text-sky-400 whitespace-nowrap">+${formatNum(startUnits, 4)}</td>
         <td class="py-3 px-3 text-right font-sans tabular-nums font-semibold text-slate-900 dark:text-[#EEF2F6] whitespace-nowrap">${formatIDR(runningPaidIn)}</td>
         <td class="py-3 px-3 text-right font-sans tabular-nums font-semibold text-slate-900 dark:text-[#EEF2F6] whitespace-nowrap">${formatNum(runningUnits, 4)}</td>
         <td class="py-3 px-4 text-center text-slate-400 dark:text-[#8E9BA8]">—</td>
@@ -321,7 +326,7 @@ export function createMutationsUI(ctx) {
 
       rowsHTML += `
         <tr class="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
-          <td class="py-3 px-4 font-sans tabular-nums whitespace-nowrap">
+          <td class="sticky-col-first py-3 px-4 font-sans tabular-nums whitespace-nowrap">
             <div class="font-bold text-slate-900 dark:text-[#EEF2F6] text-xs">${MONTH_NAMES_ID[moIdx]} ${String(mut.date).slice(0, 4)}</div>
             <div class="text-[11px] text-slate-400 dark:text-[#8E9BA8]">${escapeHTML(mut.date)}</div>
           </td>
@@ -350,7 +355,39 @@ export function createMutationsUI(ctx) {
     }
     tbody.innerHTML = rowsHTML;
 
-    const totalUnitDiff = isArchiveView ? runningUnits : m.totalUnits - m.initUnits;
+    // Sync top 4 KPI cards & summary badge to the selected year (active or archive)
+    const displayPaidIn = isArchiveView ? runningPaidIn : m.totalPaidInCapital;
+    const displayUnits = isArchiveView ? (archiveBook ? archiveBook.summary.endingUnits : runningUnits) : m.totalUnits;
+    const displayNavLabel = isArchiveView
+      ? (archiveBook ? `NAV Penutupan ${selectedMutationsYear}: ${formatNum(archiveBook.summary.endingNav, 4)}` : `Arsip Mutasi ${selectedMutationsYear}`)
+      : `NAV Saat Ini: ${formatNum(m.currentNav, 4)}`;
+
+    document.getElementById("mut-kpi-paidin").textContent = formatIDR(displayPaidIn);
+    document.getElementById("mut-kpi-paidin-sub").textContent = `Modal Awal${isArchiveView ? ` ${selectedMutationsYear}` : ""}: ${formatIDR(startCap)}`;
+    document.getElementById("mut-kpi-total-topup").textContent = `+${formatIDR(totalTopup)}`;
+    document.getElementById("mut-kpi-topup-count").textContent = `${topupCount}x transaksi masuk${isArchiveView ? ` (${selectedMutationsYear})` : ""}`;
+    document.getElementById("mut-kpi-total-withdraw").textContent = formatIDR(totalWithdraw);
+    document.getElementById("mut-kpi-withdraw-count").textContent = `${withdrawCount}x penarikan dana${isArchiveView ? ` (${selectedMutationsYear})` : ""}`;
+    document.getElementById("mut-kpi-total-units").textContent = formatNum(displayUnits, 4);
+    document.getElementById("mut-kpi-nav-sub").textContent = displayNavLabel;
+
+    const sampleUnits = m.currentNav > 0 ? 10000000 / m.currentNav : 0;
+    const neutAmtEl = document.getElementById("mut-neutrality-amount");
+    if (neutAmtEl) neutAmtEl.textContent = `+${formatCompactIDR(10000000)}`;
+    document.getElementById("mut-neutrality-nav").textContent = formatNum(m.currentNav, 4);
+    document.getElementById("mut-neutrality-units").textContent = `+${formatNum(sampleUnits, 4)} unit`;
+    document.getElementById("mut-neutrality-twr").textContent = formatPct(m.ytdReturnPct);
+
+    document.getElementById("mut-summary-badge").innerHTML = isArchiveView
+      ? `Modal Akhir Arsip ${selectedMutationsYear}: <strong class="text-slate-900 dark:text-[#EEF2F6]">${formatIDR(displayPaidIn)}</strong>`
+      : `Total Modal Disetor: <strong class="text-slate-900 dark:text-[#EEF2F6]">${formatIDR(m.totalPaidInCapital)}</strong>`;
+    const mutNavInp = document.getElementById("mut-nav-price");
+    if (mutNavInp && mutNavInp.dataset.userEdited !== "1") {
+      setNumInput(mutNavInp, m.currentNav > 0 ? m.currentNav : m.initNav, 4);
+    }
+    updateMutationPreview();
+
+    const totalUnitDiff = isArchiveView ? (runningUnits - startUnits) : (m.totalUnits - m.initUnits);
     const totalUnitDiffLabel = `${totalUnitDiff > 0 ? "+" : totalUnitDiff < 0 ? "-" : ""}${formatNum(Math.abs(totalUnitDiff), 4)} unit`;
     document.getElementById("mutations-table-foot").innerHTML = isArchiveView
       ? `
@@ -417,12 +454,14 @@ export function createMutationsUI(ctx) {
             x: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 } }, grid: { display: false } },
             y: {
               position: "left",
-              ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatCompactIDR(v) },
+              suggestedMin: 0,
+              suggestedMax: Math.max(1000000, ...chartTopupData, ...chartWithdrawData.map(Math.abs)),
+              ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, callback: (v) => formatCompactIDR(v) },
               grid: { color: getChartGridColor() }
             },
             y1: {
               position: "right",
-              ticks: { color: "#38bdf8", font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatNum(v, 0) },
+              ticks: { color: "#38bdf8", font: { family: CHART_FONT_FAMILY, size: 11 }, callback: (v) => formatNum(v, 0) },
               grid: { drawOnChartArea: false }
             }
           },

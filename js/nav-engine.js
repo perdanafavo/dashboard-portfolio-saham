@@ -232,7 +232,7 @@ export function computeAllTimeMetrics(portfolioState, precomputedMetrics = null)
     let portoRet = row.portfolio !== null && row.portfolio !== undefined && row.portfolio !== ""
       ? Number(row.portfolio)
       : null;
-    if (portoRet === null && yr === activeYear && Number.isFinite(metrics.ytdReturnPct)) {
+    if (yr === activeYear && Number.isFinite(metrics.ytdReturnPct)) {
       portoRet = metrics.ytdReturnPct;
     }
 
@@ -246,7 +246,7 @@ export function computeAllTimeMetrics(portfolioState, precomputedMetrics = null)
     let ihsgRet = row.ihsg !== null && row.ihsg !== undefined && row.ihsg !== ""
       ? Number(row.ihsg)
       : null;
-    if (ihsgRet === null && yr === activeYear && Number.isFinite(metrics.ihsgReturnPct)) {
+    if (yr === activeYear && Number.isFinite(metrics.ihsgReturnPct)) {
       ihsgRet = metrics.ihsgReturnPct;
     }
     if (ihsgRet !== null && Number.isFinite(ihsgRet)) {

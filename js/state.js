@@ -249,6 +249,8 @@ export function getInitialTemplateData() {
       { id: "m-10", date: "2026-10-15", type: "TOPUP", amount: 2500000, navAtTime: 1129.762013, unitsDelta: 2212.855425, note: "Top Up Oktober 2026" }
     ],
     mutationsHistoryByYear: {},
+    closingBooksByYear: {},
+    lastRolloverUndo: null,
     navHistory: [],
     dividends: [],
     dividendSchedules: JSON.parse(JSON.stringify(DIVIDEND_PRESETS)),
@@ -534,14 +536,147 @@ export function mergeWithDefaults(raw, fallbackDate = getDefaultTodayWIB()) {
     const yr = Number(a.year);
     if (!yr || yr < 2000) continue;
     const base = annualMap.get(yr) || { year: yr, portfolio: null, ihsg: null, lq45: null, topUp: 0 };
-    const parsedTopUp = Number(a.topUp ?? a.topup ?? a.modal);
+    const rawTopUpVal = a.topUp ?? a.topup ?? a.modal;
+    const hasRawTopUp = rawTopUpVal !== undefined && rawTopUpVal !== null && rawTopUpVal !== "";
+    const parsedTopUp = hasRawTopUp ? Number(rawTopUpVal) : NaN;
     annualMap.set(yr, {
       year: yr,
       portfolio: a.portfolio != null && a.portfolio !== "" && Number.isFinite(Number(a.portfolio)) ? Number(a.portfolio) : base.portfolio,
       ihsg: a.ihsg != null && a.ihsg !== "" && Number.isFinite(Number(a.ihsg)) ? Number(a.ihsg) : base.ihsg,
       lq45: a.lq45 != null && a.lq45 !== "" && Number.isFinite(Number(a.lq45)) ? Number(a.lq45) : base.lq45,
-      topUp: Number.isFinite(parsedTopUp) && parsedTopUp !== 0 ? parsedTopUp : base.topUp
+      topUp: hasRawTopUp && Number.isFinite(parsedTopUp) ? parsedTopUp : base.topUp
     });
+  }
+
+  const normalizeClosingBook = (rawBook, fallbackYr) => {
+    if (!rawBook || typeof rawBook !== "object" || Array.isArray(rawBook)) return null;
+    const yr = Number(rawBook.year) || fallbackYr;
+    if (!Number.isInteger(yr) || yr < 2000) return null;
+    const s = rawBook.summary && typeof rawBook.summary === "object" ? rawBook.summary : {};
+    const b = rawBook.benchmark && typeof rawBook.benchmark === "object" ? rawBook.benchmark : {};
+    const numOr = (v, fb = 0) => (v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : fb);
+    const holdingsSnap = Array.isArray(rawBook.holdings)
+      ? rawBook.holdings
+          .filter((h) => h && typeof h === "object")
+          .map((h) => {
+            const ticker = sanitizeTicker(h.ticker || "");
+            return {
+              ticker,
+              name: String(h.name || (ticker ? `${ticker} Tbk` : "Emiten")).slice(0, 120),
+              sector: String(h.sector || resolveHoldingSector({ ticker })).slice(0, 80),
+              shares: Math.max(0, numOr(h.shares, 0)),
+              avgPrice: Math.max(0, numOr(h.avgPrice, 0)),
+              closingPrice: Math.max(0, numOr(h.closingPrice, 0)),
+              cost: Math.max(0, numOr(h.cost, 0)),
+              valuation: Math.max(0, numOr(h.valuation, 0)),
+              unrealizedPL: numOr(h.unrealizedPL, 0),
+              unrealizedPLPct: numOr(h.unrealizedPLPct, 0),
+              weightPct: Math.max(0, numOr(h.weightPct, 0))
+            };
+          })
+          .filter((h) => h.ticker)
+      : [];
+    return {
+      year: yr,
+      closedAt: rawBook.closedAt ? String(rawBook.closedAt).slice(0, 40) : "",
+      closedDateWIB: rawBook.closedDateWIB ? String(rawBook.closedDateWIB).slice(0, 20) : `${yr}-12-31`,
+      summary: {
+        initialCapital: Math.max(0, numOr(s.initialCapital, 0)),
+        initialNav: Math.max(0, numOr(s.initialNav, 0)),
+        initialUnits: Math.max(0, numOr(s.initialUnits, 0)),
+        endingValuation: Math.max(0, numOr(s.endingValuation, 0)),
+        endingStockVal: Math.max(0, numOr(s.endingStockVal, 0)),
+        endingStockCost: Math.max(0, numOr(s.endingStockCost, 0)),
+        endingCash: Math.max(0, numOr(s.endingCash, 0)),
+        endingNav: Math.max(0, numOr(s.endingNav, 0)),
+        endingUnits: Math.max(0, numOr(s.endingUnits, 0)),
+        ytdReturnPct: numOr(s.ytdReturnPct, 0),
+        ihsgReturnPct: numOr(s.ihsgReturnPct, 0),
+        lq45ReturnPct: numOr(s.lq45ReturnPct, 0),
+        netTopUp: numOr(s.netTopUp, 0),
+        dividendsTotal: Math.max(0, numOr(s.dividendsTotal, 0)),
+        realizedPLTotal: numOr(s.realizedPLTotal, 0)
+      },
+      benchmark: {
+        ihsgStart: Math.max(0, numOr(b.ihsgStart, 0)),
+        ihsgEnd: Math.max(0, numOr(b.ihsgEnd, 0)),
+        lq45Start: Math.max(0, numOr(b.lq45Start, 0)),
+        lq45End: Math.max(0, numOr(b.lq45End, 0))
+      },
+      holdings: holdingsSnap
+    };
+  };
+
+  const closingBooksByYear = {};
+  if (source.closingBooksByYear && typeof source.closingBooksByYear === "object" && !Array.isArray(source.closingBooksByYear)) {
+    for (const [yrKey, rawBook] of Object.entries(source.closingBooksByYear)) {
+      const yrNum = Number(yrKey);
+      if (!Number.isInteger(yrNum) || yrNum < 2000) continue;
+      const normalizedBook = normalizeClosingBook(rawBook, yrNum);
+      if (normalizedBook) closingBooksByYear[yrNum] = normalizedBook;
+    }
+  }
+
+  let lastRolloverUndo = null;
+  if (source.lastRolloverUndo && typeof source.lastRolloverUndo === "object" && !Array.isArray(source.lastRolloverUndo)) {
+    const u = source.lastRolloverUndo;
+    const oldYear = Number(u.oldYear);
+    const newYear = Number(u.newYear);
+    if (Number.isInteger(oldYear) && oldYear >= 2000 && Number.isInteger(newYear) && newYear > oldYear && u.meta && typeof u.meta === "object") {
+      const uMeta = u.meta;
+      const uBench = u.benchmark && typeof u.benchmark === "object" ? u.benchmark : {};
+      const parseNullableNum = (v) => (v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
+      const normAnnRow = u.oldAnnualRow && typeof u.oldAnnualRow === "object"
+        ? {
+            year: oldYear,
+            portfolio: parseNullableNum(u.oldAnnualRow.portfolio),
+            ihsg: parseNullableNum(u.oldAnnualRow.ihsg),
+            lq45: parseNullableNum(u.oldAnnualRow.lq45),
+            topUp: Number.isFinite(Number(u.oldAnnualRow.topUp)) ? Number(u.oldAnnualRow.topUp) : 0
+          }
+        : null;
+      const mIdx = Math.max(0, Math.min(11, Math.round(Number(u.oldMonthlyIndex) || 11)));
+      const normMoRow = u.oldMonthlyRow && typeof u.oldMonthlyRow === "object"
+        ? {
+            monthIndex: mIdx,
+            month: MONTH_SHORT_ID[mIdx],
+            portfolio: parseNullableNum(u.oldMonthlyRow.portfolio),
+            ihsg: parseNullableNum(u.oldMonthlyRow.ihsg),
+            lq45: parseNullableNum(u.oldMonthlyRow.lq45)
+          }
+        : null;
+      lastRolloverUndo = {
+        oldYear,
+        newYear,
+        closedAt: String(u.closedAt || "").slice(0, 40),
+        oldMonthlyIndex: mIdx,
+        hadNewYearAnnual: Boolean(u.hadNewYearAnnual),
+        hadNewYearMonthly: Boolean(u.hadNewYearMonthly),
+        meta: {
+          title: String(uMeta.title || meta.title).slice(0, 120),
+          currency: "IDR",
+          initialCapital: Number(uMeta.initialCapital) > 0 ? Number(uMeta.initialCapital) : meta.initialCapital,
+          initialNav: Number(uMeta.initialNav) > 0 ? Number(uMeta.initialNav) : meta.initialNav,
+          initialUnits: Number(uMeta.initialUnits) > 0 ? Number(uMeta.initialUnits) : meta.initialUnits,
+          activeYear: oldYear
+        },
+        benchmark: {
+          ihsgStart: Number.isFinite(Number(uBench.ihsgStart)) ? Number(uBench.ihsgStart) : benchmark.ihsgStart,
+          ihsgEnd: Number.isFinite(Number(uBench.ihsgEnd)) ? Number(uBench.ihsgEnd) : benchmark.ihsgEnd,
+          lq45Start: Number.isFinite(Number(uBench.lq45Start)) ? Number(uBench.lq45Start) : benchmark.lq45Start,
+          lq45End: Number.isFinite(Number(uBench.lq45End)) ? Number(uBench.lq45End) : benchmark.lq45End
+        },
+        mutations: Array.isArray(u.mutations)
+          ? u.mutations.filter((m) => m && typeof m === "object").map((m, idx) => normalizeMutation(m, idx, "u"))
+          : [],
+        oldAnnualRow: normAnnRow,
+        oldMonthlyRow: normMoRow,
+        prevArchiveMutations: Array.isArray(u.prevArchiveMutations)
+          ? u.prevArchiveMutations.filter((m) => m && typeof m === "object").map((m, idx) => normalizeMutation(m, idx, `ua-${oldYear}`))
+          : null,
+        prevClosingBook: u.prevClosingBook ? normalizeClosingBook(u.prevClosingBook, oldYear) : null
+      };
+    }
   }
 
   const mutYearTotals = {};
@@ -566,6 +701,8 @@ export function mergeWithDefaults(raw, fallbackDate = getDefaultTodayWIB()) {
     holdings: sanitizedHoldings,
     mutations,
     mutationsHistoryByYear,
+    closingBooksByYear,
+    lastRolloverUndo,
     navHistory,
     dividends,
     dividendSchedules,
@@ -582,6 +719,253 @@ export function resolveRolloverMonthIndex(oldYear, currentYear, currentMonthInde
   const cYr = Number(currentYear) || 0;
   if (cYr > oYr) return 11;
   return Math.max(0, Math.min(11, Math.round(Number(currentMonthIndex) || 0)));
+}
+
+/**
+ * Resolve which month index to write during market sync or monthly snapshot.
+ * Returns -1 (skip write) when current calendar year is behind activeYear
+ * (e.g. closing 2026 -> 2027 on Dec 31, 2026 so DES 2027 is never polluted).
+ */
+export function resolveEffectiveMonthIndexForSync(activeYear, currentYear, currentMonthIndex) {
+  const aYr = Number(activeYear) || 0;
+  const cYr = Number(currentYear) || 0;
+  if (cYr < aYr) return -1;
+  if (cYr > aYr) return 11;
+  return Math.max(0, Math.min(11, Math.round(Number(currentMonthIndex) || 0)));
+}
+
+export function buildClosingBookSnapshot(portfolioState, metrics, oldYear, dateInfo = {}) {
+  const yr = Number(oldYear) || Number(portfolioState?.meta?.activeYear) || 2026;
+  const yrPrefix = `${yr}-`;
+  const m = metrics || {};
+  const totalVal = Math.max(0, Number(m.totalValuation) || 0);
+
+  const muts = Array.isArray(portfolioState?.mutations) ? portfolioState.mutations : [];
+  let netTopUpFromMuts = 0;
+  let hasYrMuts = false;
+  for (const mut of muts) {
+    if (!mut || typeof mut !== "object") continue;
+    const mYr = Number(String(mut.date || "").slice(0, 4));
+    if (mYr === yr) {
+      hasYrMuts = true;
+      netTopUpFromMuts += mut.type === "TOPUP" ? (Number(mut.amount) || 0) : -(Number(mut.amount) || 0);
+    }
+  }
+  const annRow = Array.isArray(portfolioState?.annualHistory)
+    ? portfolioState.annualHistory.find((a) => Number(a.year) === yr)
+    : null;
+  const netTopUp = hasYrMuts ? netTopUpFromMuts : (Number(annRow?.topUp) || 0);
+
+  const dividendsTotal = (Array.isArray(portfolioState?.dividends) ? portfolioState.dividends : [])
+    .filter((d) => String(d?.date || "").startsWith(yrPrefix))
+    .reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
+
+  const realizedPLTotal = (Array.isArray(portfolioState?.journal) ? portfolioState.journal : [])
+    .filter((j) => String(j?.date || "").startsWith(yrPrefix))
+    .reduce((sum, j) => sum + (Number(j.realizedPL) || 0), 0);
+
+  const holdingsSnap = (Array.isArray(portfolioState?.holdings) ? portfolioState.holdings : [])
+    .filter((h) => h && typeof h === "object" && (Number(h.shares) || 0) > 0)
+    .map((h) => {
+      const shares = Math.max(0, Number(h.shares) || 0);
+      const avgPrice = Math.max(0, Number(h.avgPrice) || 0);
+      const closingPrice = Math.max(0, Number(h.currentPrice) || 0);
+      const cost = shares * avgPrice;
+      const valuation = shares * closingPrice;
+      const unrealizedPL = valuation - cost;
+      const unrealizedPLPct = cost > 0 ? (unrealizedPL / cost) * 100 : 0;
+      const weightPct = totalVal > 0 ? (valuation / totalVal) * 100 : 0;
+      return {
+        ticker: sanitizeTicker(h.ticker || ""),
+        name: String(h.name || "").slice(0, 120),
+        sector: resolveHoldingSector(h),
+        shares,
+        avgPrice: Number(avgPrice.toFixed(4)),
+        closingPrice,
+        cost: Math.round(cost),
+        valuation: Math.round(valuation),
+        unrealizedPL: Math.round(unrealizedPL),
+        unrealizedPLPct: Number(unrealizedPLPct.toFixed(2)),
+        weightPct: Number(weightPct.toFixed(2))
+      };
+    })
+    .filter((h) => h.ticker)
+    .sort((a, b) => b.valuation - a.valuation);
+
+  return {
+    year: yr,
+    closedAt: String(dateInfo.closedAt || new Date().toISOString()).slice(0, 40),
+    closedDateWIB: String(dateInfo.dateStr || `${yr}-12-31`).slice(0, 20),
+    summary: {
+      initialCapital: Math.max(0, Number(m.initCap ?? portfolioState?.meta?.initialCapital) || 0),
+      initialNav: Number((Number(m.initNav ?? portfolioState?.meta?.initialNav) || 0).toFixed(4)),
+      initialUnits: Number((Number(m.initUnits ?? portfolioState?.meta?.initialUnits) || 0).toFixed(4)),
+      endingValuation: Math.round(totalVal),
+      endingStockVal: Math.round(Math.max(0, Number(m.stockValTotal) || 0)),
+      endingStockCost: Math.round(Math.max(0, Number(m.stockCostTotal) || 0)),
+      endingCash: Math.round(Math.max(0, Number(m.cashBalance ?? portfolioState?.cash) || 0)),
+      endingNav: Number((Number(m.currentNav) || 0).toFixed(4)),
+      endingUnits: Number((Number(m.totalUnits) || 0).toFixed(4)),
+      ytdReturnPct: Number((Number(m.ytdReturnPct) || 0).toFixed(4)),
+      ihsgReturnPct: Number((Number(m.ihsgReturnPct) || 0).toFixed(4)),
+      lq45ReturnPct: Number((Number(m.lq45ReturnPct) || 0).toFixed(4)),
+      netTopUp: Math.round(netTopUp),
+      dividendsTotal: Math.round(dividendsTotal),
+      realizedPLTotal: Math.round(realizedPLTotal)
+    },
+    benchmark: {
+      ihsgStart: Number(portfolioState?.benchmark?.ihsgStart) || 0,
+      ihsgEnd: Number(portfolioState?.benchmark?.ihsgEnd) || 0,
+      lq45Start: Number(portfolioState?.benchmark?.lq45Start) || 0,
+      lq45End: Number(portfolioState?.benchmark?.lq45End) || 0
+    },
+    holdings: holdingsSnap
+  };
+}
+
+export function applyYearRolloverState(portfolioState, metrics, newYearInput, dateInfo = {}) {
+  if (!portfolioState || !portfolioState.meta) {
+    return { ok: false, error: "State portofolio tidak valid." };
+  }
+  const jktYear = Number(dateInfo.year) || Number(portfolioState.meta.activeYear) || 2026;
+  const jktMonthIndex = Number.isFinite(Number(dateInfo.monthIndex)) ? Number(dateInfo.monthIndex) : 11;
+  const oldYear = Number(portfolioState.meta.activeYear) || jktYear;
+  const newYear = Number(newYearInput);
+
+  if (!Number.isInteger(newYear) || newYear <= oldYear) {
+    return { ok: false, error: `Tahun baru harus lebih besar dari tahun aktif saat ini (${oldYear}).` };
+  }
+
+  ensureYearStructureForState(portfolioState, oldYear);
+  const hadNewYearAnnual = Array.isArray(portfolioState.annualHistory)
+    && portfolioState.annualHistory.some((a) => Number(a.year) === newYear);
+  const hadNewYearMonthly = Boolean(portfolioState.monthlyHistoryByYear?.[newYear]);
+
+  const oldAnn = portfolioState.annualHistory.find((a) => Number(a.year) === oldYear);
+  const targetMonthIdx = resolveRolloverMonthIndex(oldYear, jktYear, jktMonthIndex);
+  const oldLastMo = portfolioState.monthlyHistoryByYear[oldYear]?.[targetMonthIdx];
+
+  const prevArchive = Array.isArray(portfolioState.mutationsHistoryByYear?.[oldYear])
+    ? portfolioState.mutationsHistoryByYear[oldYear].map((mut) => ({ ...mut }))
+    : null;
+  const prevClosing = portfolioState.closingBooksByYear?.[oldYear]
+    ? JSON.parse(JSON.stringify(portfolioState.closingBooksByYear[oldYear]))
+    : null;
+
+  const closedAt = String(dateInfo.closedAt || new Date().toISOString());
+  const undoSnapshot = {
+    oldYear,
+    newYear,
+    closedAt,
+    oldMonthlyIndex: targetMonthIdx,
+    hadNewYearAnnual,
+    hadNewYearMonthly,
+    meta: { ...portfolioState.meta },
+    benchmark: { ...portfolioState.benchmark },
+    mutations: Array.isArray(portfolioState.mutations) ? portfolioState.mutations.map((mut) => ({ ...mut })) : [],
+    oldAnnualRow: oldAnn ? { ...oldAnn } : null,
+    oldMonthlyRow: oldLastMo ? { ...oldLastMo } : null,
+    prevArchiveMutations: prevArchive,
+    prevClosingBook: prevClosing
+  };
+
+  // Build closing book snapshot BEFORE mutating meta/mutations/benchmark
+  const closingBook = buildClosingBookSnapshot(portfolioState, metrics, oldYear, {
+    ...dateInfo,
+    closedAt
+  });
+
+  // Lock annual row & reconcile topUp from active year's mutations
+  if (oldAnn) {
+    oldAnn.portfolio = Number((Number(metrics?.ytdReturnPct) || 0).toFixed(4));
+    oldAnn.ihsg = Number((Number(metrics?.ihsgReturnPct) || 0).toFixed(4));
+    oldAnn.lq45 = Number((Number(metrics?.lq45ReturnPct) || 0).toFixed(4));
+    oldAnn.topUp = closingBook.summary.netTopUp;
+  }
+
+  // Always lock closing month so DES matches final locked YTD even if previously synced
+  if (oldLastMo) {
+    oldLastMo.portfolio = Number((Number(metrics?.ytdReturnPct) || 0).toFixed(4));
+    oldLastMo.ihsg = Number((Number(metrics?.ihsgReturnPct) || 0).toFixed(4));
+    oldLastMo.lq45 = Number((Number(metrics?.lq45ReturnPct) || 0).toFixed(4));
+  }
+
+  if (!portfolioState.closingBooksByYear || typeof portfolioState.closingBooksByYear !== "object" || Array.isArray(portfolioState.closingBooksByYear)) {
+    portfolioState.closingBooksByYear = {};
+  }
+  portfolioState.closingBooksByYear[oldYear] = closingBook;
+
+  // Carry forward ending NAV, units, valuation into new year
+  const nextInitNav = Number(metrics?.currentNav) > 0 ? Number(metrics.currentNav) : Number(metrics?.initNav || portfolioState.meta.initialNav);
+  portfolioState.meta.initialNav = nextInitNav;
+  portfolioState.meta.initialUnits = Number(metrics?.totalUnits) || 0;
+  portfolioState.meta.initialCapital = Number(metrics?.totalValuation) || 0;
+  portfolioState.meta.activeYear = newYear;
+
+  if (Array.isArray(portfolioState.mutations) && portfolioState.mutations.length > 0) {
+    if (!portfolioState.mutationsHistoryByYear || typeof portfolioState.mutationsHistoryByYear !== "object" || Array.isArray(portfolioState.mutationsHistoryByYear)) {
+      portfolioState.mutationsHistoryByYear = {};
+    }
+    portfolioState.mutationsHistoryByYear[oldYear] = portfolioState.mutations.map((mut) => ({ ...mut }));
+  }
+  portfolioState.mutations = [];
+
+  portfolioState.benchmark.ihsgStart = portfolioState.benchmark.ihsgEnd;
+  portfolioState.benchmark.lq45Start = portfolioState.benchmark.lq45End;
+  ensureYearStructureForState(portfolioState, newYear);
+  portfolioState.lastRolloverUndo = undoSnapshot;
+
+  return { ok: true, oldYear, newYear, targetMonthIdx, closingBook };
+}
+
+export function rollbackYearRolloverState(portfolioState) {
+  const undo = portfolioState?.lastRolloverUndo;
+  if (!undo || typeof undo !== "object") {
+    return { ok: false, error: "Tidak ada riwayat Tutup Buku yang bisa dibatalkan." };
+  }
+
+  const oldYear = Number(undo.oldYear);
+  const newYear = Number(undo.newYear);
+
+  portfolioState.meta = { ...undo.meta, activeYear: oldYear };
+  portfolioState.benchmark = { ...undo.benchmark };
+  portfolioState.mutations = Array.isArray(undo.mutations) ? undo.mutations.map((mut) => ({ ...mut })) : [];
+
+  if (portfolioState.mutationsHistoryByYear && typeof portfolioState.mutationsHistoryByYear === "object") {
+    if (Array.isArray(undo.prevArchiveMutations)) {
+      portfolioState.mutationsHistoryByYear[oldYear] = undo.prevArchiveMutations.map((mut) => ({ ...mut }));
+    } else {
+      delete portfolioState.mutationsHistoryByYear[oldYear];
+    }
+  }
+
+  if (portfolioState.closingBooksByYear && typeof portfolioState.closingBooksByYear === "object") {
+    if (undo.prevClosingBook) {
+      portfolioState.closingBooksByYear[oldYear] = JSON.parse(JSON.stringify(undo.prevClosingBook));
+    } else {
+      delete portfolioState.closingBooksByYear[oldYear];
+    }
+  }
+
+  if (undo.oldAnnualRow && Array.isArray(portfolioState.annualHistory)) {
+    const annIdx = portfolioState.annualHistory.findIndex((a) => Number(a.year) === oldYear);
+    if (annIdx >= 0) portfolioState.annualHistory[annIdx] = { ...undo.oldAnnualRow };
+  }
+
+  if (undo.oldMonthlyRow && portfolioState.monthlyHistoryByYear?.[oldYear]) {
+    const mIdx = Math.max(0, Math.min(11, Number(undo.oldMonthlyIndex) || 11));
+    portfolioState.monthlyHistoryByYear[oldYear][mIdx] = { ...undo.oldMonthlyRow };
+  }
+
+  if (!undo.hadNewYearAnnual && Array.isArray(portfolioState.annualHistory)) {
+    portfolioState.annualHistory = portfolioState.annualHistory.filter((a) => Number(a.year) !== newYear);
+  }
+  if (!undo.hadNewYearMonthly && portfolioState.monthlyHistoryByYear) {
+    delete portfolioState.monthlyHistoryByYear[newYear];
+  }
+
+  portfolioState.lastRolloverUndo = null;
+  return { ok: true, restoredYear: oldYear, rolledBackFromYear: newYear };
 }
 
 export function mergeDividendPayouts(rawPayouts, maxRows = 12) {

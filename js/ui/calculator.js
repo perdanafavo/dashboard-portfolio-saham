@@ -9,6 +9,7 @@ import {
   formatSignedIDR,
   formatPct,
   colorClass,
+  isPrivacyMode,
   escapeHTML,
   getNumInput,
   setNumInput
@@ -37,7 +38,7 @@ export function createCalculatorUI(ctx) {
     const targetPL = targetNet - totalCost;
     const targetPLPct = totalCost > 0 ? (targetPL / totalCost) * 100 : 0;
 
-    document.getElementById("calc-res-new-avg").textContent = `Rp ${formatNum(newAvg, 2)}`;
+    document.getElementById("calc-res-new-avg").textContent = isPrivacyMode() ? "Rp ••••••" : `Rp ${formatNum(newAvg, 2)}`;
     document.getElementById("calc-res-avg-diff").textContent = `Perubahan: ${formatPct(avgDiffPct)}`;
     document.getElementById("calc-res-total-shares").textContent = `${totalShares.toLocaleString("id-ID")} lbr`;
     document.getElementById("calc-res-total-lots").textContent = `${formatNum(totalShares / 100, 2)} Lot`;

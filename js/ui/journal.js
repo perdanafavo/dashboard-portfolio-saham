@@ -14,6 +14,14 @@ import {
 import { getTodayISO } from "../storage.js";
 
 export function createJournalUI(ctx) {
+  let selectedJournalYear = "ALL";
+
+  function onJournalYearChange() {
+    const sel = document.getElementById("journal-year-select");
+    selectedJournalYear = sel ? sel.value || "ALL" : "ALL";
+    renderJournalTab();
+  }
+
   function openManualJournalModal() {
     document.getElementById("mj-date").value = getTodayISO();
     document.getElementById("mj-ticker").value = "";
@@ -71,30 +79,56 @@ export function createJournalUI(ctx) {
 
   function renderJournalTab() {
     const state = ctx.getState();
-    const totalPL = state.journal.reduce((s, j) => s + (Number(j.realizedPL) || 0), 0);
-    const wins = state.journal.filter((j) => (Number(j.realizedPL) || 0) > 0).length;
-    const winRate = state.journal.length > 0 ? (wins / state.journal.length) * 100 : 0;
+    const activeYr = String(state.meta?.activeYear || new Date().getFullYear());
+    const yearSet = new Set([activeYr]);
+    for (const j of state.journal) {
+      const y = String(j?.date || "").slice(0, 4);
+      if (/^\d{4}$/.test(y)) yearSet.add(y);
+    }
+    const years = Array.from(yearSet).sort((a, b) => Number(b) - Number(a));
+    const yearSel = document.getElementById("journal-year-select");
+    if (yearSel) {
+      yearSel.innerHTML = [
+        `<option value="ALL">Semua Tahun</option>`,
+        ...years.map((y) => `<option value="${y}">${y}</option>`)
+      ].join("");
+      if (selectedJournalYear !== "ALL" && !years.includes(selectedJournalYear)) {
+        selectedJournalYear = "ALL";
+      }
+      yearSel.value = selectedJournalYear;
+    }
+
+    const filteredJournal = selectedJournalYear === "ALL"
+      ? state.journal
+      : state.journal.filter((j) => String(j?.date || "").startsWith(`${selectedJournalYear}-`));
+
+    const totalPL = filteredJournal.reduce((s, j) => s + (Number(j.realizedPL) || 0), 0);
+    const wins = filteredJournal.filter((j) => (Number(j.realizedPL) || 0) > 0).length;
+    const winRate = filteredJournal.length > 0 ? (wins / filteredJournal.length) * 100 : 0;
 
     const plEl = document.getElementById("journal-kpi-total-pl");
     plEl.textContent = formatSignedIDR(totalPL);
     plEl.className = `text-2xl sm:text-3xl font-extrabold font-sans tabular-nums tracking-tight mt-2 ${colorClass(totalPL)}`;
     document.getElementById("journal-kpi-winrate").textContent = `${formatNum(winRate, 2)}%`;
-    document.getElementById("journal-kpi-count").textContent = `${state.journal.length} transaksi`;
+    document.getElementById("journal-kpi-count").textContent = `${filteredJournal.length} transaksi`;
 
     const tbody = document.getElementById("journal-table-body");
-    if (state.journal.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-xs text-slate-400 dark:text-[#8E9BA8]">Belum ada transaksi TP / CL yang tercatat.</td></tr>`;
+    if (filteredJournal.length === 0) {
+      const emptyMsg = selectedJournalYear === "ALL"
+        ? "Belum ada transaksi TP / CL yang tercatat."
+        : `Belum ada transaksi TP / CL di tahun ${selectedJournalYear}.`;
+      tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-xs text-slate-400 dark:text-[#8E9BA8]">${emptyMsg}</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = state.journal
+    tbody.innerHTML = filteredJournal
       .map((j) => {
         const pl = Number(j.realizedPL) || 0;
         const pct = Number(j.realizedPLPct) || 0;
         const badgeColor = ctx.getEmitenColor(j.ticker);
         return `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
-            <td class="py-3 px-4 font-sans tabular-nums text-xs text-slate-600 dark:text-[#8E9BA8] whitespace-nowrap">${escapeHTML(j.date)}</td>
+            <td class="sticky-col-first py-3 px-4 font-sans tabular-nums text-xs text-slate-600 dark:text-[#8E9BA8] whitespace-nowrap">${escapeHTML(j.date)}</td>
             <td class="py-3 px-3 whitespace-nowrap">
               <div class="inline-flex items-center gap-2">
                 <span class="w-7 h-7 rounded-md font-sans font-bold text-[11px] flex items-center justify-center shrink-0" style="background:${badgeColor}18; border:1px solid ${badgeColor}55; color:${badgeColor}">
@@ -125,6 +159,8 @@ export function createJournalUI(ctx) {
     window.lucide?.createIcons?.();
   }
 
+  window.onJournalYearChange = onJournalYearChange;
+  window.getSelectedJournalYear = () => selectedJournalYear;
   window.openManualJournalModal = openManualJournalModal;
   window.handleAddManualJournal = handleAddManualJournal;
   window.deleteJournalEntry = deleteJournalEntry;

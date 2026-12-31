@@ -6,7 +6,7 @@ import {
   mergeWithDefaults,
   ensureYearStructureForState,
   upsertDailyNavSnapshot,
-  resolveRolloverMonthIndex
+  resolveEffectiveMonthIndexForSync
 } from "./state.js";
 import {
   PRIVACY_MODE_KEY,
@@ -304,18 +304,20 @@ window.syncMarketData = async function ({ force = false, silent = false } = {}) 
       ensureYearStructure(activeYr);
       invalidateRenderCache();
       const m = computeMetrics();
-      const moIdx = resolveRolloverMonthIndex(activeYr, jktNow.year, jktNow.monthIndex);
-      const row = state.monthlyHistoryByYear[activeYr]?.[moIdx];
-      if (row) {
-        row.portfolio = Number(m.ytdReturnPct.toFixed(4));
-        row.ihsg = Number(m.ihsgReturnPct.toFixed(4));
-        row.lq45 = Number(m.lq45ReturnPct.toFixed(4));
-      }
-      const ann = state.annualHistory.find((a) => Number(a.year) === activeYr);
-      if (ann) {
-        ann.portfolio = Number(m.ytdReturnPct.toFixed(4));
-        ann.ihsg = Number(m.ihsgReturnPct.toFixed(4));
-        ann.lq45 = Number(m.lq45ReturnPct.toFixed(4));
+      const moIdx = resolveEffectiveMonthIndexForSync(activeYr, jktNow.year, jktNow.monthIndex);
+      if (moIdx >= 0) {
+        const row = state.monthlyHistoryByYear[activeYr]?.[moIdx];
+        if (row) {
+          row.portfolio = Number(m.ytdReturnPct.toFixed(4));
+          row.ihsg = Number(m.ihsgReturnPct.toFixed(4));
+          row.lq45 = Number(m.lq45ReturnPct.toFixed(4));
+        }
+        const ann = state.annualHistory.find((a) => Number(a.year) === activeYr);
+        if (ann) {
+          ann.portfolio = Number(m.ytdReturnPct.toFixed(4));
+          ann.ihsg = Number(m.ihsgReturnPct.toFixed(4));
+          ann.lq45 = Number(m.lq45ReturnPct.toFixed(4));
+        }
       }
 
       recordDailyNavSnapshot();
@@ -379,6 +381,13 @@ window.switchTab = function (tabName) {
     const isTarget = btn.id === `tab-btn-${tabName}`;
     btn.classList.toggle("is-active", isTarget);
     btn.setAttribute("aria-selected", isTarget ? "true" : "false");
+    if (isTarget && typeof btn.scrollIntoView === "function") {
+      try {
+        btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      } catch {
+        btn.scrollIntoView();
+      }
+    }
   });
 
   if (renderedTabVersion[tabName] === stateVersion) {
@@ -389,13 +398,34 @@ window.switchTab = function (tabName) {
   window.renderAll({ force: false });
 };
 
+const modalTriggerFocusMap = new Map();
+
+function getFocusableInModal(modalEl) {
+  if (!modalEl) return [];
+  return Array.from(
+    modalEl.querySelectorAll(
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+    )
+  ).filter((el) => el.offsetParent !== null || getComputedStyle(el).position === "fixed");
+}
+
 function openModal(id) {
   const el = document.getElementById(id);
   if (!el) return;
+  if (document.activeElement instanceof HTMLElement && !el.contains(document.activeElement)) {
+    modalTriggerFocusMap.set(id, document.activeElement);
+  }
   el.classList.remove("hidden");
   el.classList.add("flex");
   syncNumInputs(el);
   renderIconsIn(el);
+  requestAnimationFrame(() => {
+    const focusables = getFocusableInModal(el);
+    const preferred = focusables.find((f) => !f.classList.contains("modal-close-btn")) || focusables[0];
+    if (preferred && typeof preferred.focus === "function") {
+      preferred.focus();
+    }
+  });
 }
 
 window.closeModal = function (id) {
@@ -403,6 +433,11 @@ window.closeModal = function (id) {
   if (!el) return;
   el.classList.add("hidden");
   el.classList.remove("flex");
+  const prev = modalTriggerFocusMap.get(id);
+  modalTriggerFocusMap.delete(id);
+  if (prev && prev.isConnected && typeof prev.focus === "function") {
+    prev.focus();
+  }
 };
 
 function updatePrivacyButtonUI() {
@@ -434,13 +469,42 @@ window.toggleTheme = function () {
   window.renderAll({ force: false });
 };
 
-function askConfirm(title, message, onConfirm) {
+function askConfirm(title, message, onConfirm, options = {}) {
   document.getElementById("confirm-title").textContent = title;
   document.getElementById("confirm-message").textContent = message;
+
+  const chkWrap = document.getElementById("confirm-checkbox-wrap");
+  const chkInput = document.getElementById("confirm-checkbox");
+  const chkLabel = document.getElementById("confirm-checkbox-label");
+  if (chkWrap && chkInput && chkLabel) {
+    if (options.checkboxLabel) {
+      chkLabel.textContent = options.checkboxLabel;
+      chkInput.checked = options.checkboxChecked !== false;
+      chkWrap.classList.remove("hidden");
+    } else {
+      chkInput.checked = false;
+      chkWrap.classList.add("hidden");
+    }
+  }
+
+  const extraBtn = document.getElementById("confirm-extra-btn");
+  if (extraBtn) {
+    if (options.extraActionLabel && typeof options.onExtraAction === "function") {
+      extraBtn.textContent = options.extraActionLabel;
+      extraBtn.classList.remove("hidden");
+      extraBtn.onclick = () => options.onExtraAction();
+    } else {
+      extraBtn.classList.add("hidden");
+      extraBtn.onclick = null;
+    }
+  }
+
   const okBtn = document.getElementById("confirm-ok-btn");
+  okBtn.textContent = options.confirmLabel || "Ya, Lanjutkan";
   okBtn.onclick = () => {
+    const checked = Boolean(chkInput && options.checkboxLabel ? chkInput.checked : false);
     window.closeModal("modal-confirm");
-    onConfirm();
+    onConfirm({ checked });
   };
   openModal("modal-confirm");
 }
@@ -508,20 +572,32 @@ window.exportTableCSV = function (kind) {
     csv = buildCSV(headers, rows);
     filename = `portfolio-holdings-${dateTag}.csv`;
   } else if (kind === "dividends") {
+    const divYr = document.getElementById("div-year-select")?.value || "ALL";
+    const list = divYr === "ALL"
+      ? state.dividends
+      : state.dividends.filter((d) => String(d?.date || "").startsWith(divYr));
     const headers = ["Tanggal", "Emiten", "Nominal Bersih", "Keterangan"];
-    const rows = state.dividends.map((d) => [d.date, d.ticker, Number(d.amount) || 0, d.note || ""]);
+    const rows = list.map((d) => [d.date, d.ticker, Number(d.amount) || 0, d.note || ""]);
     csv = buildCSV(headers, rows);
-    filename = `portfolio-dividends-${dateTag}.csv`;
+    filename = `portfolio-dividends-${divYr === "ALL" ? "all" : divYr}-${dateTag}.csv`;
   } else if (kind === "mutations") {
+    const viewYr = typeof window.getSelectedMutationsViewYear === "function" ? window.getSelectedMutationsViewYear() : null;
+    const isArch = viewYr !== null && Array.isArray(state.mutationsHistoryByYear?.[viewYr]);
+    const list = isArch ? state.mutationsHistoryByYear[viewYr] : state.mutations;
+    const yrTag = isArch ? String(viewYr) : String(state.meta?.activeYear || dateTag.slice(0, 4));
     const headers = ["Tanggal", "Tipe", "Nominal", "NAV Eksekusi", "Delta Unit", "Keterangan"];
-    const rows = state.mutations.map((mut) => [mut.date, mut.type, Number(mut.amount) || 0, Number(mut.navAtTime) || 0, Number(mut.unitsDelta) || 0, mut.note || ""]);
+    const rows = list.map((mut) => [mut.date, mut.type, Number(mut.amount) || 0, Number(mut.navAtTime) || 0, Number(mut.unitsDelta) || 0, mut.note || ""]);
     csv = buildCSV(headers, rows);
-    filename = `portfolio-mutations-${dateTag}.csv`;
+    filename = `portfolio-mutations-${yrTag}-${dateTag}.csv`;
   } else if (kind === "journal") {
+    const jYr = typeof window.getSelectedJournalYear === "function" ? window.getSelectedJournalYear() : "ALL";
+    const list = jYr === "ALL"
+      ? state.journal
+      : state.journal.filter((j) => String(j?.date || "").startsWith(`${jYr}-`));
     const headers = ["Tanggal", "Emiten", "Lembar", "Avg Cost", "Harga Jual", "Net Proceeds", "Realized P/L", "Return (%)", "Catatan"];
-    const rows = state.journal.map((j) => [j.date, j.ticker, Number(j.shares) || 0, Number(j.avgCost) || 0, Number(j.sellPrice) || 0, Number(j.netProceeds) || 0, Number(j.realizedPL) || 0, Number(j.realizedPLPct) || 0, j.note || ""]);
+    const rows = list.map((j) => [j.date, j.ticker, Number(j.shares) || 0, Number(j.avgCost) || 0, Number(j.sellPrice) || 0, Number(j.netProceeds) || 0, Number(j.realizedPL) || 0, Number(j.realizedPLPct) || 0, j.note || ""]);
     csv = buildCSV(headers, rows);
-    filename = `portfolio-journal-${dateTag}.csv`;
+    filename = `portfolio-journal-${jYr === "ALL" ? "all" : jYr}-${dateTag}.csv`;
   } else {
     showToast("Jenis export CSV tidak dikenali.", "error");
     return;
@@ -686,12 +762,19 @@ window.copyCurrentJSONToClipboard = async function () {
 };
 
 window.confirmResetTemplate = function () {
+  const closedCount = Object.keys(state.closingBooksByYear || {}).length;
+  const summary = `${state.holdings.length} emiten, ${state.mutations.length} mutasi aktif, ${state.dividends.length} dividen, ${state.journal.length} jurnal${closedCount > 0 ? `, ${closedCount} buku tutup tahun` : ""}`;
   askConfirm(
     "Reset ke Data Awal Template?",
-    "Seluruh perubahan lokal akan diganti kembali dengan data awal bawaan template.",
+    `Seluruh data lokal saat ini (${summary}) akan dihapus permanen dan diganti data awal bawaan template. Unduh backup JSON terlebih dahulu jika perlu.`,
     () => {
       state = getInitialTemplateData();
       commitStateChange("Data portofolio dikembalikan ke template awal");
+    },
+    {
+      confirmLabel: "Ya, Reset Semua Data",
+      extraActionLabel: "Backup JSON Dulu",
+      onExtraAction: () => window.exportJSON()
     }
   );
 };
@@ -716,6 +799,7 @@ const appContext = {
   openModal,
   closeModal: (id) => window.closeModal(id),
   askConfirm,
+  downloadCSV: (filename, headers, rows) => triggerDownloadBlob(buildCSV(headers, rows), filename, "text/csv;charset=utf-8;"),
   getEmitenColor,
   ensureYearStructure
 };
@@ -757,6 +841,28 @@ function setupModalAccessibility() {
   };
 
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") {
+      const openModals = Array.from(document.querySelectorAll("div[id^='modal-']:not(.hidden)"));
+      const topModal = openModals[openModals.length - 1];
+      if (topModal) {
+        const focusables = getFocusableInModal(topModal);
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey) {
+            if (document.activeElement === first || !topModal.contains(document.activeElement)) {
+              e.preventDefault();
+              last.focus();
+            }
+          } else if (document.activeElement === last || !topModal.contains(document.activeElement)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
+    }
+
     if (e.key === "Escape") {
       const openMenus = Array.from(document.querySelectorAll("details.header-menu[open]"));
       if (openMenus.length > 0) {

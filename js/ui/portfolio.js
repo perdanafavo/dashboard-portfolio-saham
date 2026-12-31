@@ -1,4 +1,4 @@
-import { computeRebalancePlan, computeBuyOnlyDCAPlan } from "../nav-engine.js";
+import { computeAllTimeMetrics, computeRebalancePlan, computeBuyOnlyDCAPlan } from "../nav-engine.js";
 import { resolveHoldingSector } from "../state.js";
 import {
   formatNum,
@@ -164,7 +164,8 @@ export function createPortfolioUI(ctx) {
 
     const selectedYr = yearSelectEl ? yearSelectEl.value : activeYear;
     const yearTotal = byYear[selectedYr] || 0;
-    const paidInRatio = m.totalPaidInCapital > 0 ? (allTimeTotal / m.totalPaidInCapital) * 100 : 0;
+    const allTime = computeAllTimeMetrics(state, m);
+    const paidInRatio = allTime.allTimePaidIn > 0 ? (allTimeTotal / allTime.allTimePaidIn) * 100 : 0;
 
     allTimeEl.textContent = formatIDR(allTimeTotal);
     if (countEl) countEl.textContent = `${state.dividends.length}x pencairan dividen`;
@@ -197,7 +198,7 @@ export function createPortfolioUI(ctx) {
     const stockPct = m.totalValuation > 0 ? (m.stockValTotal / m.totalValuation) * 100 : 0;
     document.getElementById("kpi-total-valuation-sub").innerHTML = `
       <span class="whitespace-nowrap">Saham: <strong class="text-slate-700 dark:text-[#EEF2F6]">${formatIDR(m.stockValTotal)}</strong> (${formatNum(stockPct, 2)}%)</span>
-      <span class="text-slate-300 dark:text-white/20 px-1">&bull;</span>
+      <span class="dot-sep hidden sm:inline px-1" aria-hidden="true">&bull;</span>
       <span class="whitespace-nowrap">Kas: <strong class="text-slate-700 dark:text-[#EEF2F6]">${formatIDR(m.cashBalance)}</strong> (${formatNum(cashPct, 2)}%)</span>
     `;
 
@@ -251,7 +252,7 @@ export function createPortfolioUI(ctx) {
 
     let rowsHTML = `
       <tr class="bg-slate-50/50 dark:bg-[#0C1117]/35">
-        <td class="py-3.5 px-3">
+        <td class="sticky-col-first py-3.5 px-3">
           <div class="flex items-center gap-2">
             <span class="w-8 h-8 rounded-lg bg-[#10B981]/10 border border-[#10B981]/25 text-[#10B981] font-sans font-bold text-xs flex items-center justify-center shrink-0">Kas</span>
             <div>
@@ -265,7 +266,7 @@ export function createPortfolioUI(ctx) {
         <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-400 dark:text-[#8E9BA8]">—</td>
         <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-700 dark:text-[#EEF2F6]">${formatIDR(m.cashBalance)}</td>
         <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap font-semibold text-slate-900 dark:text-[#EEF2F6]">${formatIDR(m.cashBalance)}</td>
-        <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-400 dark:text-[#8E9BA8]">Rp 0 (0,00%)</td>
+        <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-400 dark:text-[#8E9BA8]">${formatIDR(0)} (0,00%)</td>
         <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-700 dark:text-[#8E9BA8]">${m.totalCost > 0 ? formatNum((m.cashBalance / m.totalCost) * 100, 2) : "0,00"}%</td>
         <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-700 dark:text-[#8E9BA8]">${formatNum(cashPct, 2)}%</td>
         <td class="py-3.5 px-2 text-center whitespace-nowrap">
@@ -280,10 +281,10 @@ export function createPortfolioUI(ctx) {
       if (!ind) continue;
       if (sortField === f) {
         ind.textContent = sortDir === "asc" ? "↑" : "↓";
-        ind.className = "text-[10px] text-[#10B981] font-bold opacity-100";
+        ind.className = "text-[11px] text-[#10B981] font-bold opacity-100";
       } else {
         ind.textContent = "↕";
-        ind.className = "text-[10px] opacity-60";
+        ind.className = "text-[11px] opacity-60";
       }
     }
 
@@ -370,26 +371,26 @@ export function createPortfolioUI(ctx) {
       const shortDateLabel = String(freshness.label || "").replace(/\s+20\d{2}$/, "");
 
       const priceBadgeHTML = isSyncCache
-        ? `<div title="Sinkronisasi terakhir gagal untuk ${escapeHTML(h.ticker)} — memakai harga tersimpan (cache)" class="mt-1 inline-flex items-center justify-end gap-1 whitespace-nowrap text-[10px] font-medium text-amber-600 dark:text-amber-400">
-            <span class="px-1 py-0.2 rounded bg-amber-500/15 text-[9px] font-bold">CACHE</span>
+        ? `<div title="Sinkronisasi terakhir gagal untuk ${escapeHTML(h.ticker)} — memakai harga tersimpan (cache)" class="mt-1 inline-flex items-center justify-end gap-1 whitespace-nowrap text-[11px] font-medium text-amber-600 dark:text-amber-400">
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-[11px] font-bold leading-none">CACHE</span>
             <span>${escapeHTML(shortDateLabel || "Terakhir")}</span>
           </div>`
         : freshness.status === "VERIFIED_SYNC" || isSyncLive
-        ? `<div title="${escapeHTML(freshness.tooltip)}" class="mt-1 inline-flex items-center justify-end gap-1 whitespace-nowrap text-[10px] font-medium text-emerald-600 dark:text-[#10B981]">
-            <span class="px-1 py-0.2 rounded bg-[#10B981]/15 text-[9px] font-bold">LIVE</span>
+        ? `<div title="${escapeHTML(freshness.tooltip)}" class="mt-1 inline-flex items-center justify-end gap-1 whitespace-nowrap text-[11px] font-medium text-emerald-600 dark:text-[#10B981]">
+            <span class="px-1.5 py-0.5 rounded bg-[#10B981]/15 text-[11px] font-bold leading-none">LIVE</span>
             <span>${escapeHTML(shortDateLabel)}</span>${dailyChgHTML}
           </div>`
         : freshness.status === "STALE_SYNC"
-        ? `<div title="${escapeHTML(freshness.tooltip)}" class="mt-1 inline-flex items-center justify-end gap-1 whitespace-nowrap text-[10px] font-medium text-amber-600 dark:text-amber-400">
+        ? `<div title="${escapeHTML(freshness.tooltip)}" class="mt-1 inline-flex items-center justify-end gap-1 whitespace-nowrap text-[11px] font-medium text-amber-600 dark:text-amber-400">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
             <span>${escapeHTML(shortDateLabel)}</span>${dailyChgHTML}
           </div>`
         : freshness.status === "MANUAL"
-        ? `<div title="${escapeHTML(freshness.tooltip)}" class="mt-1 inline-flex items-center justify-end gap-1 whitespace-nowrap text-[10px] font-medium text-sky-600 dark:text-sky-400">
+        ? `<div title="${escapeHTML(freshness.tooltip)}" class="mt-1 inline-flex items-center justify-end gap-1 whitespace-nowrap text-[11px] font-medium text-sky-600 dark:text-sky-400">
             <span class="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0"></span>
             <span>${escapeHTML(shortDateLabel)}</span>
           </div>`
-        : `<div title="${escapeHTML(freshness.tooltip)}" class="mt-1 inline-flex items-center justify-end gap-1 whitespace-nowrap text-[10px] text-amber-500/90">
+        : `<div title="${escapeHTML(freshness.tooltip)}" class="mt-1 inline-flex items-center justify-end gap-1 whitespace-nowrap text-[11px] text-amber-600 dark:text-amber-400">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
             <span>Belum Sync</span>
           </div>`;
@@ -397,7 +398,7 @@ export function createPortfolioUI(ctx) {
       const safeId = escapeHTML(h.id);
       rowsHTML += `
         <tr class="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
-          <td class="py-3.5 px-3">
+          <td class="sticky-col-first py-3.5 px-3">
             <div class="flex items-center gap-2">
               <span class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#0C1117] border border-slate-200 dark:border-white/[0.08] font-sans font-bold text-xs flex items-center justify-center text-slate-900 dark:text-[#EEF2F6] shrink-0">
                 ${escapeHTML(h.ticker)}
@@ -409,7 +410,7 @@ export function createPortfolioUI(ctx) {
             </div>
           </td>
           <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap">
-            <div class="font-semibold text-slate-900 dark:text-[#EEF2F6]">${shares.toLocaleString("id-ID")} <span class="text-[10px] text-slate-400 dark:text-[#8E9BA8]">lbr</span></div>
+            <div class="font-semibold text-slate-900 dark:text-[#EEF2F6]">${shares.toLocaleString("id-ID")} <span class="text-[11px] text-slate-500 dark:text-[#8E9BA8]">lbr</span></div>
             <div class="text-[11px] text-slate-500 dark:text-[#8E9BA8]">${formatNum(shares / 100, 2)} lot</div>
           </td>
           <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-700 dark:text-[#8E9BA8]">
@@ -441,7 +442,7 @@ export function createPortfolioUI(ctx) {
               <div class="w-12 h-1.5 rounded-full bg-slate-200/80 dark:bg-[#0C1117] overflow-hidden flex ${pl >= 0 ? "justify-start" : "justify-end"}" title="Proporsi P/L terhadap posisi terbesar">
                 <div class="h-full rounded-full ${pl >= 0 ? "bg-[#10B981]" : "bg-rose-500"}" style="width:${plBarWidth}%"></div>
               </div>
-              <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${pl >= 0 ? "bg-[#10B981]/15 text-emerald-600 dark:text-[#10B981]" : "bg-rose-500/15 text-rose-600 dark:text-rose-400"}">
+              <span class="inline-block px-1.5 py-0.5 rounded text-[11px] font-semibold ${pl >= 0 ? "bg-[#10B981]/15 text-emerald-600 dark:text-[#10B981]" : "bg-rose-500/15 text-rose-600 dark:text-rose-400"}">
                 ${formatPct(plPct)}
               </span>
             </div>
@@ -451,7 +452,7 @@ export function createPortfolioUI(ctx) {
           </td>
           <td class="py-3.5 px-2 text-right font-sans tabular-nums whitespace-nowrap">
             <div class="font-semibold text-slate-900 dark:text-[#EEF2F6]">${formatNum(valWeight, 2)}%</div>
-            <div class="text-[10px] ${colorClass(valEffect)}">${formatPct(valEffect)}</div>
+            <div class="text-[11px] ${colorClass(valEffect)}">${formatPct(valEffect)}</div>
           </td>
           <td class="py-3.5 px-2 text-center whitespace-nowrap">
             <div class="row-actions inline-flex items-center gap-1">
@@ -577,8 +578,8 @@ export function createPortfolioUI(ctx) {
               <div class="font-bold text-slate-900 dark:text-[#EEF2F6]">${escapeHTML(item.ticker)}</div>
               <div class="text-[11px] text-slate-500 dark:text-[#8E9BA8] truncate max-w-[160px]">${escapeHTML(item.name)}</div>
             </td>
-            <td class="py-2.5 px-3 text-right font-sans tabular-nums">
-              <div class="font-semibold text-slate-800 dark:text-[#EEF2F6]">${formatNum(item.actualWeight, 2)}% <span class="text-[10px] font-normal text-slate-400">/ ${formatNum(item.targetWeight, 1)}%</span></div>
+            <td class="py-2.5 px-3 text-right font-sans tabular-nums whitespace-nowrap">
+              <div class="font-semibold text-slate-800 dark:text-[#EEF2F6]">${formatNum(item.actualWeight, 2)}% <span class="text-[11px] font-normal text-slate-500 dark:text-[#8E9BA8]">/ ${formatNum(item.targetWeight, 1)}%</span></div>
               <div class="w-28 ml-auto mt-1 space-y-0.5" title="Hijau: Bobot Aktual (${formatNum(item.actualWeight, 2)}%) • Biru: Target (${formatNum(item.targetWeight, 2)}%)">
                 <div class="h-1.5 w-full rounded-full bg-slate-200/80 dark:bg-[#0C1117] overflow-hidden">
                   <div class="h-full rounded-full bg-[#10B981]" style="width:${actualBarPct}%"></div>
@@ -588,7 +589,7 @@ export function createPortfolioUI(ctx) {
                 </div>
               </div>
             </td>
-            <td class="py-2.5 px-3 text-right">
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1 justify-end">
                 <input
                   type="text"
@@ -603,13 +604,13 @@ export function createPortfolioUI(ctx) {
                 <span class="text-xs text-slate-400">%</span>
               </div>
             </td>
-            <td class="py-2.5 px-3 text-right font-sans tabular-nums font-semibold ${driftClass}">
+            <td class="py-2.5 px-3 text-right font-sans tabular-nums font-semibold whitespace-nowrap ${driftClass}">
               ${formatPct(item.driftPct)}
             </td>
-            <td class="py-2.5 px-3 text-right font-sans tabular-nums ${colorClass(item.diffIDR)}">
+            <td class="py-2.5 px-3 text-right font-sans tabular-nums whitespace-nowrap ${colorClass(item.diffIDR)}">
               ${formatSignedIDR(item.diffIDR)}
             </td>
-            <td class="py-2.5 px-4 text-right">
+            <td class="py-2.5 px-4 text-right whitespace-nowrap">
               ${actionBadge}
             </td>
           </tr>

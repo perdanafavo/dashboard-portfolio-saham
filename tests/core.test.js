@@ -9,7 +9,20 @@ import {
   computeDrawdownMetrics,
   buildIndexedComparisonSeries
 } from "../js/nav-engine.js";
-import { getInitialTemplateData, mergeWithDefaults, upsertDailyNavSnapshot, mergeDividendPayouts, resolveRolloverMonthIndex, filterNavHistoryByRange, SECTOR_PRESETS, resolveHoldingSector } from "../js/state.js";
+import {
+  getInitialTemplateData,
+  mergeWithDefaults,
+  upsertDailyNavSnapshot,
+  mergeDividendPayouts,
+  resolveRolloverMonthIndex,
+  resolveEffectiveMonthIndexForSync,
+  buildClosingBookSnapshot,
+  applyYearRolloverState,
+  rollbackYearRolloverState,
+  filterNavHistoryByRange,
+  SECTOR_PRESETS,
+  resolveHoldingSector
+} from "../js/state.js";
 import {
   parseIDNumber,
   formatIDInputValue,
@@ -216,8 +229,8 @@ describe("Seam 4: computeAllTimeMetrics(state, metrics)", () => {
     assertEqual(beforeAllTime.allTimeCapitalGain, allTime.allTimeCapitalGain, "dividend to cash does not distort capital gain");
     assertEqual(allTime.allTimeTotalReturn - beforeAllTime.allTimeTotalReturn, 10_000_000, "dividend to cash raises total return 1x, not 2x");
 
-    // Compound factor = 1.2 * 1.1 * 1.1 = 1.452 -> CAGR = (1.452^(1/3) - 1) * 100 = 13.2371%
-    const expectedCagr = (Math.pow(1.2 * 1.1 * 1.1, 1 / 3) - 1) * 100;
+    // Active year 2025 uses live YTD return (+40% from 100M -> 140M); compound = 1.2 * 1.1 * 1.4 = 1.848
+    const expectedCagr = (Math.pow(1.2 * 1.1 * 1.4, 1 / 3) - 1) * 100;
     assertEqual(allTime.yearsCount, 3, "yearsCount");
     assertApprox(allTime.cagrPct, expectedCagr, 1e-4, "cagrPct");
     assertTrue(allTime.cagrAlphaIhsg > 0, "positive CAGR alpha vs IHSG");
@@ -824,6 +837,163 @@ describe("Seam 18: Profit/Loss Signal Color Consistency Guard", () => {
       }
     }
     assertEqual(violations.length, 0, `inconsistent signal color tokens: ${violations.join(" | ")}`);
+  });
+});
+
+// =========================================================================
+// SEAM 19: Dec 31 Year Rollover, Anti-Pollution Guard, Closing Book & Rollback
+// =========================================================================
+describe("Seam 19: Dec 31 Tutup Buku, Anti-DES-2027 Pollution & Rollback", () => {
+  test("resolveEffectiveMonthIndexForSync returns -1 when calendar year < activeYear", () => {
+    assertEqual(resolveEffectiveMonthIndexForSync(2027, 2026, 11), -1, "Dec 31 2026 sync after rollover to 2027 skips write");
+    assertEqual(resolveEffectiveMonthIndexForSync(2026, 2026, 11), 11, "same year writes current month");
+    assertEqual(resolveEffectiveMonthIndexForSync(2026, 2027, 0), 11, "Jan 2027 before rollover locks to Dec 2026");
+  });
+
+  test("applyYearRolloverState overwrites stale DES 2026, saves closingBooksByYear, and rollback restores exact pre-rollover state", () => {
+    const st = getInitialTemplateData();
+    st.monthlyHistoryByYear[2026][11].portfolio = -9.99; // stale mid-Dec value
+    st.dividends.push({ id: "d1", ticker: "BBRI", date: "2026-04-15", amount: 5_000_000, note: "Div 2026" });
+    st.journal.push({ id: "j1", ticker: "BBCA", date: "2026-08-10", shares: 100, avgCost: 8000, sellPrice: 9000, netProceeds: 897000, realizedPL: 97000, realizedPLPct: 12.1, note: "TP" });
+
+    const preMutCount = st.mutations.length;
+    const preInitCap = st.meta.initialCapital;
+    const preIhsgStart = st.benchmark.ihsgStart;
+    const m = computeMetrics(st);
+
+    const res = applyYearRolloverState(st, m, 2027, { year: 2026, monthIndex: 11, dateStr: "2026-12-31", closedAt: "2026-12-31T10:00:00.000Z" });
+    assertEqual(res.ok, true, "rollover ok");
+    assertEqual(st.meta.activeYear, 2027, "activeYear advanced to 2027");
+    assertEqual(st.mutations.length, 0, "active mutations cleared");
+    assertEqual(st.mutationsHistoryByYear[2026].length, preMutCount, "2026 mutations archived");
+
+    // Stale DES 2026 overwritten to exact locked YTD
+    const dec2026 = st.monthlyHistoryByYear[2026][11];
+    assertApprox(dec2026.portfolio, Number(m.ytdReturnPct.toFixed(4)), 1e-4, "DES 2026 locked to final YTD");
+    assertEqual(st.monthlyHistoryByYear[2027][11].portfolio, null, "DES 2027 stays null");
+
+    // Closing book snapshot verified
+    const book = st.closingBooksByYear[2026];
+    assertTrue(book && book.year === 2026, "closingBook 2026 saved");
+    assertEqual(book.holdings.length, st.holdings.filter((h) => h.shares > 0).length, "closingBook captures all holdings");
+    assertEqual(book.summary.dividendsTotal, 5_000_000, "closingBook 2026 dividendsTotal");
+    assertEqual(book.summary.realizedPLTotal, 97_000, "closingBook 2026 realizedPLTotal");
+    assertEqual(book.benchmark.ihsgStart, preIhsgStart, "closingBook preserves 2026 benchmark start");
+
+    // mergeWithDefaults roundtrip preserves closingBooksByYear & lastRolloverUndo
+    const rehydrated = mergeWithDefaults(JSON.parse(JSON.stringify(st)));
+    assertEqual(rehydrated.closingBooksByYear[2026].holdings.length, book.holdings.length, "rehydrated closingBook holdings");
+    assertTrue(rehydrated.lastRolloverUndo && rehydrated.lastRolloverUndo.oldYear === 2026, "rehydrated lastRolloverUndo");
+
+    // Rollback restores exact pre-rollover state
+    const rb = rollbackYearRolloverState(rehydrated);
+    assertEqual(rb.ok, true, "rollback ok");
+    assertEqual(rehydrated.meta.activeYear, 2026, "activeYear restored to 2026");
+    assertEqual(rehydrated.meta.initialCapital, preInitCap, "initialCapital restored");
+    assertEqual(rehydrated.benchmark.ihsgStart, preIhsgStart, "benchmark start restored");
+    assertEqual(rehydrated.mutations.length, preMutCount, "mutations restored");
+    assertApprox(rehydrated.monthlyHistoryByYear[2026][11].portfolio, -9.99, 1e-4, "DES 2026 restored to pre-rollover");
+    assertEqual(rehydrated.closingBooksByYear[2026], undefined, "closingBook 2026 cleaned up on rollback");
+    assertEqual(rehydrated.monthlyHistoryByYear[2027], undefined, "newly created 2027 monthly cleaned up");
+    assertEqual(rehydrated.lastRolloverUndo, null, "undo slot cleared");
+  });
+});
+
+// =========================================================================
+// SEAM 20: topUp: 0 Preservation & Live Active-Year Sync
+// =========================================================================
+describe("Seam 20: topUp: 0 Reload Preservation & Live Active-Year Sync", () => {
+  test("mergeWithDefaults preserves explicit topUp: 0 instead of overwriting with template default", () => {
+    const raw = {
+      meta: { activeYear: 2026 },
+      holdings: [],
+      mutations: [],
+      annualHistory: [
+        { year: 2026, portfolio: 0, ihsg: 0, lq45: 0, topUp: 0 }
+      ]
+    };
+    const merged = mergeWithDefaults(raw);
+    const ann2026 = merged.annualHistory.find((a) => a.year === 2026);
+    assertEqual(ann2026.topUp, 0, "explicit topUp: 0 must not revert to 53.505.000 template value");
+  });
+
+  test("computeAllTimeMetrics reflects live price edits in activeYear immediately even when annualHistory holds stale return", () => {
+    const st = {
+      meta: { initialCapital: 100_000_000, initialNav: 1000, initialUnits: 100_000, activeYear: 2026 },
+      cash: 0,
+      holdings: [{ ticker: "BBRI", shares: 20000, avgPrice: 5000, currentPrice: 6000 }], // +20% live
+      mutations: [],
+      dividends: [],
+      benchmark: { ihsgStart: 7000, ihsgEnd: 7350, lq45Start: 900, lq45End: 900 }, // +5% live
+      annualHistory: [
+        { year: 2025, portfolio: 10, ihsg: 5, lq45: 2, topUp: 50_000_000 },
+        { year: 2026, portfolio: -5.67, ihsg: -40.08, lq45: -36.4, topUp: 50_000_000 } // stale!
+      ]
+    };
+    const res = computeAllTimeMetrics(st);
+    const expectedCum = (1.1 * 1.2 - 1) * 100; // +32%
+    const expectedIhsgCum = (1.05 * 1.05 - 1) * 100; // +10.25%
+    assertApprox(res.cumulativeTwrPct, expectedCum, 1e-4, "cumulativeTwrPct uses live +20% for 2026");
+    assertApprox(res.ihsgCumulativePct, expectedIhsgCum, 1e-4, "ihsgCumulativePct uses live +5% for 2026");
+  });
+});
+
+// =========================================================================
+// SEAM 21: Compiled Tailwind CSS Class Guard & Modal ARIA Contract
+// =========================================================================
+describe("Seam 21: Compiled CSS Class Guard & Modal A11y Contract", () => {
+  test("no uncompiled Tailwind utility classes remain in index.html or UI modules", async () => {
+    const bannedClasses = [
+      "bg-slate-950/75",
+      "bg-slate-100/80",
+      "border-[#10B981]/20",
+      "opacity-65",
+      "hover:bg-amber-500/30",
+      "dark:text-white/20"
+    ];
+    const bannedWordRe = /(?:^|\s)(mb-0|my-1|text-slate-300)(?=\s|$)/;
+    const targets = [
+      "../index.html",
+      "../js/app.js",
+      "../js/charts.js",
+      "../js/ui/portfolio.js",
+      "../js/ui/portfolio-modals.js",
+      "../js/ui/dividends.js",
+      "../js/ui/mutations.js",
+      "../js/ui/analytics.js",
+      "../js/ui/journal.js",
+      "../js/ui/calculator.js"
+    ];
+    const violations = [];
+    for (const url of targets) {
+      const res = await fetch(url);
+      assertTrue(res.ok, `fetch ${url} ok`);
+      const text = await res.text();
+      for (const cls of bannedClasses) {
+        if (text.includes(cls)) violations.push(`${url}:${cls}`);
+      }
+      const classAttrRe = /class="([^"]+)"/g;
+      let m;
+      while ((m = classAttrRe.exec(text)) !== null) {
+        const wm = m[1].match(bannedWordRe);
+        if (wm) violations.push(`${url}:${wm[1]}`);
+      }
+    }
+    assertEqual(violations.length, 0, `missing Tailwind classes found: ${violations.join(", ")}`);
+  });
+
+  test("all 13 modals expose role=dialog, aria-modal=true, aria-labelledby and #toast-container has aria-live", async () => {
+    const res = await fetch("../index.html");
+    assertTrue(res.ok, "fetch index.html ok");
+    const html = await res.text();
+    const modalTags = html.match(/<div\s+id="modal-[a-z-]+"[^>]*>/g) || [];
+    assertEqual(modalTags.length, 13, "expected 13 modal containers");
+    for (const tag of modalTags) {
+      assertTrue(tag.includes('role="dialog"'), `missing role=dialog in ${tag}`);
+      assertTrue(tag.includes('aria-modal="true"'), `missing aria-modal=true in ${tag}`);
+      assertTrue(tag.includes('aria-labelledby="'), `missing aria-labelledby in ${tag}`);
+    }
+    assertTrue(html.includes('id="toast-container" role="status" aria-live="polite"'), "toast container has ARIA live region");
   });
 });
 

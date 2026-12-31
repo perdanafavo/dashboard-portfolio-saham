@@ -148,6 +148,77 @@ input.no-spin {
 /* =========================================================================
    SEMANTIC MODAL DESIGN SYSTEM (docs/DESIGN.md — Obsidian FinTech Surface)
    ========================================================================= */
+.modal-backdrop {
+  background-color: rgba(2, 6, 23, 0.75);
+}
+
+.dot-sep {
+  color: #cbd5e1;
+}
+
+html.dark .dot-sep {
+  color: rgba(255, 255, 255, 0.22);
+}
+
+.modal-label-inline {
+  margin-bottom: 0;
+}
+
+.kbd-hint {
+  color: #475569;
+}
+
+html.dark .kbd-hint {
+  color: #a7b4c2;
+}
+
+.menu-divider {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.amber-pill-btn:hover {
+  background-color: rgba(245, 158, 11, 0.3);
+}
+
+.input-error-ring {
+  border-color: #f43f5e !important;
+  box-shadow: 0 0 0 1px #f43f5e !important;
+}
+
+@media (max-width: 1023px) {
+  .sticky-col-first {
+    position: sticky;
+    left: 0;
+    z-index: 5;
+    background-color: #ffffff;
+  }
+
+  html.dark .sticky-col-first,
+  .dark .sticky-col-first {
+    background-color: #141C24;
+  }
+
+  thead .sticky-col-first {
+    z-index: 20;
+    background-color: rgba(248, 250, 252, 0.96);
+  }
+
+  html.dark thead .sticky-col-first,
+  .dark thead .sticky-col-first {
+    background-color: rgba(20, 28, 36, 0.96);
+  }
+
+  tr:hover > .sticky-col-first {
+    background-color: #f8fafc;
+  }
+
+  html.dark tr:hover > .sticky-col-first,
+  .dark tr:hover > .sticky-col-first {
+    background-color: #19232d;
+  }
+}
+
 .modal-shell {
   width: 100%;
   border-radius: 0.75rem;
@@ -261,13 +332,17 @@ html.dark .modal-select {
   border-color: var(--border-hairline);
 }
 
-.modal-input::placeholder {
-  color: #94a3b8;
+.modal-input::placeholder,
+#rebalance-dca-budget::placeholder,
+#portfolio-search-input::placeholder {
+  color: #64748b;
   font-weight: 400;
 }
 
-html.dark .modal-input::placeholder {
-  color: rgba(142, 155, 168, 0.55);
+html.dark .modal-input::placeholder,
+html.dark #rebalance-dca-budget::placeholder,
+html.dark #portfolio-search-input::placeholder {
+  color: rgba(182, 195, 208, 0.82);
 }
 
 .modal-input:focus,
@@ -371,7 +446,7 @@ html.dark .modal-btn-primary:hover {
 }
 
 .modal-btn-danger:hover {
-  background-color: #f43f5e;
+  background-color: #be123c;
 }
 
 .modal-btn-secondary {
@@ -538,5 +613,11 @@ html.dark .header-menu-item:hover {
   .modal-input,
   .modal-select {
     font-size: 1rem;
+  }
+
+  .touch-target-sm {
+    min-height: 40px;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
   }
 }

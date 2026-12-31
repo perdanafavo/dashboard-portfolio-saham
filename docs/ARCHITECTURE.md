@@ -1,10 +1,10 @@
 # ARCHITECTURE.md — Peta Kode & Blueprint Modularisasi
 
-Dokumen referensi *on-demand* untuk Developer, UI/UX Designer, dan QA sebelum mengedit `index.html` atau modul `./js/*`. Seluruh modularisasi Tahap 1, 2, 3A, 3B, serta Architecture Hardening & Domain Split (Tahap A + B) telah **selesai** — `index.html` kini murni shell HTML (~2.453 baris) dan seluruh logika JS berada di `./js/*.js` (15 modul ES6).
+Dokumen referensi *on-demand* untuk Developer, UI/UX Designer, dan QA sebelum mengedit `index.html` atau modul `./js/*`. Seluruh modularisasi Tahap 1, 2, 3A, 3B, serta Architecture Hardening & Domain Split (Tahap A + B) telah **selesai** — `index.html` kini murni shell HTML (~2.594 baris) dan seluruh logika JS berada di `./js/*.js` (15 modul ES6).
 
 ---
 
-## 1. Peta Lokasi `index.html` (~2.451 Baris — Pure HTML Shell)
+## 1. Peta Lokasi `index.html` (~2.594 Baris — Pure HTML Shell)
 
 ### A. Head, Styling & Navigasi
 | Bagian | Rentang Baris | Isi Utama |
@@ -18,17 +18,17 @@ Dokumen referensi *on-demand* untuk Developer, UI/UX Designer, dan QA sebelum me
 | Tab 1: Portfolio & Kinerja | `242–613` | `#tab-panel-portfolio` — ringkasan NAV, unit penyertaan, filter cepat, tabel holdings, alokasi, Buy-Only DCA rebalancing |
 | Tab 2: Dividen & Proyeksi | `614–884` | `#tab-panel-dividends` — jadwal dividen dinamis (1–12 pembayaran), proyeksi tahunan, realisasi dividen |
 | Tab 3: Mutasi Dana | `885–1111` | `#tab-panel-mutations` — top up & withdraw unitization, viewer arsip mutasi read-only |
-| Tab 4: Grafik & Historis | `1112–1342` | `#tab-panel-analytics` — performa bulanan/tahunan, benchmark IHSG/LQ45, tutup buku tahunan |
-| Tab 5: Jurnal TP / CL | `1343–1443` | `#tab-panel-journal` — catatan realized profit/loss |
-| Tab 6: Kalkulator Average | `1444–1576` | `#tab-panel-calculator` — simulasi average down/up & chart target |
-| Modals & Toast Container | `1577–2445` | 13 modal (`#modal-buy`, `#modal-sell`, `#modal-dividend`, `#modal-dividend-schedule`, `#modal-bulk-price`, `#modal-cash`, `#modal-edit-holding`, `#modal-manual-journal`, `#modal-cloud`, `#modal-confirm`, `#modal-year-rollover`, `#modal-baseline`, `#modal-import`) & `#toast-container` |
-| ES Module Entry Point | `2449` | `<script type="module" src="./js/app.js"></script>` |
+| Tab 4: Grafik & Historis | `1112–1458` | `#tab-panel-analytics` — performa bulanan/tahunan, benchmark IHSG/LQ45, Rollback Banner, **Buku Tutup Tahun**, filter tahun kurva NAV, tutup buku tahunan |
+| Tab 5: Jurnal TP / CL | `1459–1560` | `#tab-panel-journal` — catatan realized profit/loss + filter tahun `#journal-year-select` |
+| Tab 6: Kalkulator Average | `1561–1690` | `#tab-panel-calculator` — simulasi average down/up & chart target |
+| Modals & Toast Container | `1691–2588` | 13 modal (`role="dialog" aria-modal="true" aria-labelledby="..."`, focus trap & restore focus) & `#toast-container` (`aria-live="polite"`) |
+| ES Module Entry Point | `2592` | `<script type="module" src="./js/app.js"></script>` |
 
 ### C. Peta Modul JavaScript (`./js/**`, 15 Modul ES6 Aktif)
 | Modul | Peran Utama | Tahap |
 | :--- | :--- | :---: |
 | `./js/nav-engine.js` | Pure functions: `computeMetrics`, `calculateIPOTBuyFee`, `calculateIPOTSellFee`, `computeAllTimeMetrics`, `computeRebalancePlan`, `computeBuyOnlyDCAPlan`, `computeStockSplit` | Tahap 1+ |
-| `./js/state.js` | Konstanta (`STORAGE_KEY`, `MONTH_*`, preset dividen), template awal, normalizer, `mergeDividendPayouts`, `resolveRolloverMonthIndex`, `upsertDailyNavSnapshot`, `ensureYearStructureForState` | Tahap 2+ |
+| `./js/state.js` | Konstanta (`STORAGE_KEY`, `MONTH_*`, preset dividen/sektor), template awal, normalizer (`closingBooksByYear`, `lastRolloverUndo`, `topUp: 0`), `mergeDividendPayouts`, `resolveRolloverMonthIndex`, `resolveEffectiveMonthIndexForSync`, `buildClosingBookSnapshot`, `applyYearRolloverState`, `rollbackYearRolloverState`, `upsertDailyNavSnapshot`, `filterNavHistoryByRange`, `ensureYearStructureForState` | Tahap 2+ |
 | `./js/format.js` | Pure formatting (`formatNum`, `formatIDR`, `formatSignedIDR`, `formatCompactIDR`, `formatPct`), Privacy Mode, live `id-ID` input parser/masker, `colorClass`, `escapeHTML`, `buildCSV` | Hardening B |
 | `./js/storage.js` | Timezone WIB & freshness, `localStorage` load/save, Backup Reminder, AES-GCM crypto & lazy `createCloudSyncController` | Tahap 2+ |
 | `./js/market.js` | Fetcher live harga saham BEI, IHSG & LQ45 (`fetchMarketQuotes`) + `isPlausiblePrice` guard | Tahap 2+ |
@@ -53,7 +53,7 @@ Saat memecah `index.html`, gunakan **native ES Modules** tanpa bundler agar teta
 dashboard-portfolio-saham/
 ├── index.html               # Shell HTML + Strict CSP + <script type="module" src="./js/app.js">
 ├── manifest.json            # PWA Web App Manifest (relative paths)
-├── sw.js                    # PWA Service Worker (Network-First + offline cache fallback)
+├── sw.js                    # PWA Service Worker (portfolio-nav-cache-v5: Network-First lokal + Cache-First CDN)
 ├── AGENTS.md                # Aturan operasional multi-agent
 ├── assets/
 │   └── icon.svg             # Ikon aplikasi PWA
@@ -79,7 +79,7 @@ dashboard-portfolio-saham/
 │   └── app.js               # Master orchestrator, Event Delegation (CSP-safe), Keyboard Shortcuts, initApp
 ├── tests/
 │   ├── test-runner.html     # Browser unit test runner
-│   └── core.test.js         # 31 unit & contract tests (Seam 1–13: NAV, fees, id-ID, XSS, CSV, split, DCA, delegation allowlist)
+│   └── core.test.js         # 48 unit & contract tests (Seam 1–21: NAV, fees, id-ID, XSS, CSV, split, DCA, delegation allowlist, rollover/rollback, CSS guard & modal ARIA)
 ├── api/                     # (Opsional — khusus Vercel Serverless Functions)
 │   └── market.js            # Proxy harga saham IDX/IHSG dengan env vars aman
 └── docs/

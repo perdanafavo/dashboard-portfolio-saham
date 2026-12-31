@@ -447,11 +447,11 @@ export function createDividendsUI(ctx) {
             const topSharePct = (topAmt / allTimeTotal) * 100;
             summaryStripEl.innerHTML = `
               <span>Total: <strong class="text-slate-800 dark:text-[#EEF2F6]">${formatCompactIDR(allTimeTotal)}</strong></span>
-              <span class="text-slate-300 dark:text-white/20">&bull;</span>
+              <span class="dot-sep" aria-hidden="true">&bull;</span>
               <span>Rata-rata /thn: <strong class="text-slate-800 dark:text-[#EEF2F6]">${formatCompactIDR(avgPerYr)}</strong></span>
-              <span class="text-slate-300 dark:text-white/20">&bull;</span>
+              <span class="dot-sep" aria-hidden="true">&bull;</span>
               <span>Tahun Puncak: <strong class="text-[#10B981]">&#8599; ${escapeHTML(peakEntry[0])}</strong></span>
-              <span class="text-slate-300 dark:text-white/20">&bull;</span>
+              <span class="dot-sep" aria-hidden="true">&bull;</span>
               <span>Top Kontributor: <strong class="text-slate-800 dark:text-[#EEF2F6]">${escapeHTML(topTicker)} ${formatNum(topSharePct, 1)}%</strong></span>
             `;
             summaryStripEl.classList.remove("hidden");
@@ -521,11 +521,14 @@ export function createDividendsUI(ctx) {
           }
         });
       } else {
+        const isAllYears = selectedYear === "ALL";
         if (summaryStripEl) summaryStripEl.classList.add("hidden");
-        if (subEl) subEl.textContent = `Realisasi aktual vs estimasi proyeksi bulanan (${selectedYear})`;
+        if (subEl) subEl.textContent = isAllYears
+          ? "Realisasi aktual seluruh tahun vs estimasi proyeksi bulanan"
+          : `Realisasi aktual vs estimasi proyeksi bulanan (${selectedYear})`;
         const moActual = new Array(12).fill(0);
         state.dividends
-          .filter((d) => String(d.date || "").startsWith(selectedYear))
+          .filter((d) => isAllYears || String(d.date || "").startsWith(selectedYear))
           .forEach((d) => {
             const mo = Math.max(0, Math.min(11, (parseInt(String(d.date).split("-")[1], 10) || 1) - 1));
             moActual[mo] += Number(d.amount) || 0;
@@ -547,7 +550,7 @@ export function createDividendsUI(ctx) {
             labels: MONTH_SHORT_ID,
             datasets: [
               {
-                label: `Aktual Cair (${selectedYear})`,
+                label: selectedYear === "ALL" ? "Aktual Cair (Semua Tahun)" : `Aktual Cair (${selectedYear})`,
                 data: moActual,
                 backgroundColor: "#6366f1",
                 borderRadius: 5
@@ -578,13 +581,23 @@ export function createDividendsUI(ctx) {
       }
     }
 
-    document.getElementById("div-actual-count-badge").textContent = `${state.dividends.length} catatan`;
+    const isAllYears = selectedYear === "ALL";
+    const filteredDivs = isAllYears
+      ? state.dividends
+      : state.dividends.filter((d) => String(d.date || "").startsWith(selectedYear));
+
+    document.getElementById("div-actual-count-badge").textContent = isAllYears
+      ? `${filteredDivs.length} catatan (Semua)`
+      : `${filteredDivs.length} catatan (${selectedYear})`;
     const histBody = document.getElementById("dividend-history-body");
     if (histBody) {
-      if (state.dividends.length === 0) {
-        histBody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-400 dark:text-[#8E9BA8]">Belum ada riwayat dividen tunai. Klik "Catat Dividen Tunai" untuk menambahkan.</td></tr>`;
+      if (filteredDivs.length === 0) {
+        const emptyMsg = isAllYears
+          ? 'Belum ada riwayat dividen tunai. Klik "Catat Dividen Tunai" untuk menambahkan.'
+          : `Belum ada catatan dividen tunai di tahun ${selectedYear}. Pilih "Semua Tahun" untuk melihat riwayat tahun lain.`;
+        histBody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-400 dark:text-[#8E9BA8]">${emptyMsg}</td></tr>`;
       } else {
-        histBody.innerHTML = state.dividends
+        histBody.innerHTML = filteredDivs
           .map(
             (d) => `
             <tr class="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
@@ -624,10 +637,15 @@ export function createDividendsUI(ctx) {
     const years = Array.from(yearSet).sort((a, b) => Number(b) - Number(a));
     if (yearSelect) {
       const currentChoice = yearSelect.dataset.userPicked === "1" ? yearSelect.value : activeYr;
-      yearSelect.innerHTML = years.map((y) => `<option value="${y}" class="bg-white dark:bg-[#141C24] text-slate-900 dark:text-[#EEF2F6]">${y}</option>`).join("");
-      yearSelect.value = years.includes(currentChoice) ? currentChoice : activeYr;
+      const optCls = 'class="bg-white dark:bg-[#141C24] text-slate-900 dark:text-[#EEF2F6]"';
+      yearSelect.innerHTML = [
+        `<option value="ALL" ${optCls}>Semua Tahun</option>`,
+        ...years.map((y) => `<option value="${y}" ${optCls}>${y}</option>`)
+      ].join("");
+      yearSelect.value = currentChoice === "ALL" || years.includes(currentChoice) ? currentChoice : activeYr;
     }
     const selectedYear = yearSelect ? yearSelect.value : activeYr;
+    const isAllYears = selectedYear === "ALL";
 
     const monthlyTotals = new Array(12).fill(0);
     const monthlyEmitens = Array.from({ length: 12 }, () => []);
@@ -673,7 +691,7 @@ export function createDividendsUI(ctx) {
 
       annualEstimate += emitenEst;
       const actualYearEmiten = state.dividends
-        .filter((d) => d.ticker === h.ticker && String(d.date || "").startsWith(selectedYear))
+        .filter((d) => d.ticker === h.ticker && (isAllYears || String(d.date || "").startsWith(selectedYear)))
         .reduce((s, d) => s + (Number(d.amount) || 0), 0);
 
       emitenBreakdown.push({
@@ -697,7 +715,7 @@ export function createDividendsUI(ctx) {
     }
 
     const actualYearTotal = state.dividends
-      .filter((d) => String(d.date || "").startsWith(selectedYear))
+      .filter((d) => isAllYears || String(d.date || "").startsWith(selectedYear))
       .reduce((s, d) => s + (Number(d.amount) || 0), 0);
 
     const overallYoC = m.stockCostTotal > 0 ? (annualEstimate / m.stockCostTotal) * 100 : 0;
@@ -721,7 +739,7 @@ export function createDividendsUI(ctx) {
     document.getElementById("div-hero-yield-market").textContent = `${formatNum(overallMktYield, 2)}%`;
     document.getElementById("div-hero-stock-val").textContent = formatIDR(m.stockValTotal);
     document.getElementById("div-hero-stock-cost").textContent = formatIDR(m.stockCostTotal);
-    document.getElementById("div-hero-actual-label").textContent = `Dividen Cair (${selectedYear})`;
+    document.getElementById("div-hero-actual-label").textContent = isAllYears ? "Dividen Cair (Semua Tahun)" : `Dividen Cair (${selectedYear})`;
     document.getElementById("div-hero-actual-total").textContent = formatIDR(actualYearTotal);
     document.getElementById("div-hero-alltime-sub").textContent = `All-Time: ${formatIDR(m.totalDividendsReceived)}`;
 
@@ -729,7 +747,9 @@ export function createDividendsUI(ctx) {
       peakMonthVal > 0 ? `Panen Tertinggi: ${MONTH_NAMES_ID[peakMonthIdx]} (${formatCompactIDR(peakMonthVal)})` : "Panen Tertinggi: —";
     document.getElementById("div-insight-active-months").textContent = `${activeMonthsCount}/12 Bulan Cair`;
 
-    document.getElementById("div-progress-title").textContent = `Progres Realisasi Dividen Tahun ${selectedYear} (Aktual vs Estimasi)`;
+    document.getElementById("div-progress-title").textContent = isAllYears
+      ? "Progres Realisasi Dividen (Semua Tahun vs Estimasi Tahunan)"
+      : `Progres Realisasi Dividen Tahun ${selectedYear} (Aktual vs Estimasi)`;
     const remEl = document.getElementById("div-progress-remaining");
     if (annualEstimate > 0 && actualYearTotal > annualEstimate) {
       remEl.textContent = `Surplus Realisasi: +${formatIDR(actualYearTotal - annualEstimate)}`;
@@ -765,16 +785,16 @@ export function createDividendsUI(ctx) {
           : "text-slate-400 dark:text-[#8E9BA8]/60";
         const rightBadge =
           isPeak && isCurrent
-            ? '<div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[10px] font-sans font-bold bg-amber-500/20 text-amber-600 dark:text-amber-300">Peak</span><span class="w-1.5 h-1.5 rounded-full bg-[#10B981]" title="Bulan Ini"></span></div>'
+            ? '<div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-sans font-bold bg-amber-500/20 text-amber-600 dark:text-amber-300">Peak</span><span class="w-1.5 h-1.5 rounded-full bg-[#10B981]" title="Bulan Ini"></span></div>'
             : isPeak
-            ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-sans font-bold bg-amber-500/20 text-amber-600 dark:text-amber-300">Peak</span>'
+            ? '<span class="px-1.5 py-0.5 rounded text-[11px] font-sans font-bold bg-amber-500/20 text-amber-600 dark:text-amber-300">Peak</span>'
             : isCurrent
             ? '<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]" title="Bulan Ini"></span>'
             : "";
         const chips = monthlyEmitens[idx]
           .map((item) => {
             const c = getEmitenColor(item.ticker);
-            return `<span class="px-1.5 py-0.5 rounded text-[10px] font-sans tabular-nums font-semibold" style="background:${c}18; border:1px solid ${c}44; color:${c}">${escapeHTML(item.ticker)}</span>`;
+            return `<span class="px-1.5 py-0.5 rounded text-[11px] font-sans tabular-nums font-semibold" style="background:${c}18; border:1px solid ${c}44; color:${c}">${escapeHTML(item.ticker)}</span>`;
           })
           .join("");
         const barPct = peakMonthVal > 0 && val > 0 ? Math.max(6, Math.min(100, (val / peakMonthVal) * 100)) : 0;
@@ -787,7 +807,7 @@ export function createDividendsUI(ctx) {
                 ${rightBadge}
               </div>
               <div class="font-sans tabular-nums font-bold text-sm ${amountCls} my-1.5">
-                ${val > 0 ? formatCompactIDR(val) : "Rp 0"}
+                ${formatCompactIDR(val)}
               </div>
               <div class="flex flex-wrap gap-1 min-h-[20px]">
                 ${chips || '<span class="text-xs text-slate-400 dark:text-[#8E9BA8]/50">—</span>'}
@@ -893,39 +913,39 @@ export function createDividendsUI(ctx) {
         const badgeColor = getEmitenColor(item.ticker);
         return `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
-            <td class="py-3 px-4">
-              <div class="flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-lg font-sans font-bold text-xs flex items-center justify-center shrink-0" style="background:${badgeColor}18; border:1px solid ${badgeColor}55; color:${badgeColor}">
+            <td class="sticky-col-first py-2.5 px-2.5">
+              <div class="flex items-center gap-1.5">
+                <span class="w-6 h-6 rounded-md font-sans font-bold text-[11px] flex items-center justify-center shrink-0" style="background:${badgeColor}18; border:1px solid ${badgeColor}55; color:${badgeColor}">
                   ${escapeHTML(item.ticker)}
                 </span>
                 <div class="min-w-0">
-                  <div class="font-bold text-slate-900 dark:text-[#EEF2F6] text-xs sm:text-sm leading-tight">${escapeHTML(item.ticker)}</div>
-                  <div class="text-[11px] text-slate-500 dark:text-[#8E9BA8] truncate max-w-[145px]">${escapeHTML(item.name || "")}</div>
+                  <div class="font-bold text-slate-900 dark:text-[#EEF2F6] text-xs leading-tight">${escapeHTML(item.ticker)}</div>
+                  <div class="text-[11px] text-slate-500 dark:text-[#8E9BA8] truncate max-w-[82px]">${escapeHTML(item.name || "")}</div>
                 </div>
               </div>
             </td>
-            <td class="py-3 px-3 text-right font-sans tabular-nums font-semibold text-slate-900 dark:text-[#EEF2F6] whitespace-nowrap">
+            <td class="py-2.5 px-2 text-right font-sans tabular-nums font-semibold text-slate-900 dark:text-[#EEF2F6] whitespace-nowrap">
               ${item.shares.toLocaleString("id-ID")}
             </td>
-            <td class="py-3 px-3 text-right font-sans tabular-nums font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">
+            <td class="py-2.5 px-2 text-right font-sans tabular-nums font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">
               Rp ${formatNum(item.totalDps, 2)}
             </td>
-            <td class="py-3 px-3">${item.scheduleHTML}</td>
-            <td class="py-3 px-3 text-right font-sans tabular-nums font-bold text-slate-900 dark:text-[#EEF2F6] whitespace-nowrap">${formatIDR(item.annualEst)}</td>
-            <td class="py-3 px-3 text-right font-sans tabular-nums text-slate-600 dark:text-[#8E9BA8] whitespace-nowrap">${formatIDR(item.monthlyAvg)}</td>
-            <td class="py-3 px-3 text-right font-sans tabular-nums font-semibold text-[#10B981] whitespace-nowrap">${formatIDR(item.actualYear)}</td>
-            <td class="py-3 px-3 text-right font-sans tabular-nums font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">${formatNum(item.yoc, 2)}%</td>
-            <td class="py-3 px-3 text-right font-sans tabular-nums font-bold text-[#10B981] whitespace-nowrap">${formatNum(item.mktYield, 2)}%</td>
-            <td class="py-3 px-3 text-right font-sans tabular-nums whitespace-nowrap">
+            <td class="py-2.5 px-2">${item.scheduleHTML}</td>
+            <td class="py-2.5 px-2 text-right font-sans tabular-nums font-bold text-slate-900 dark:text-[#EEF2F6] whitespace-nowrap">${formatIDR(item.annualEst)}</td>
+            <td class="py-2.5 px-2 text-right font-sans tabular-nums text-slate-600 dark:text-[#8E9BA8] whitespace-nowrap">${formatIDR(item.monthlyAvg)}</td>
+            <td class="py-2.5 px-2 text-right font-sans tabular-nums font-semibold text-[#10B981] whitespace-nowrap">${formatIDR(item.actualYear)}</td>
+            <td class="py-2.5 px-2 text-right font-sans tabular-nums font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">${formatNum(item.yoc, 2)}%</td>
+            <td class="py-2.5 px-2 text-right font-sans tabular-nums font-bold text-[#10B981] whitespace-nowrap">${formatNum(item.mktYield, 2)}%</td>
+            <td class="py-2.5 px-2 text-right font-sans tabular-nums whitespace-nowrap">
               <div class="font-bold text-slate-900 dark:text-[#EEF2F6] text-xs">${formatNum(sharePct, 2)}%</div>
-              <div class="mt-1.5 h-1.5 w-14 ml-auto rounded-full bg-slate-200 dark:bg-[#0C1117] overflow-hidden">
+              <div class="mt-1 h-1.5 w-10 ml-auto rounded-full bg-slate-200 dark:bg-[#0C1117] overflow-hidden">
                 <div class="h-full rounded-full" style="width:${Math.min(100, sharePct)}%; background:${badgeColor}"></div>
               </div>
             </td>
-            <td class="py-3 px-4 text-center">
-              <div class="inline-flex items-center gap-1.5">
-                <button type="button" data-onclick="openDividendScheduleModal('${escapeHTML(item.ticker)}')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 border border-amber-500/25 transition-colors whitespace-nowrap" title="Atur Estimasi DPS & Bulan Cair">Atur DPS</button>
-                <button type="button" data-onclick="openDividendModal('${escapeHTML(item.ticker)}')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#10B981]/15 hover:bg-[#10B981]/25 text-emerald-600 dark:text-[#10B981] border border-[#10B981]/25 transition-colors whitespace-nowrap" title="Catat Dividen Cair">Catat Cair</button>
+            <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" data-onclick="openDividendScheduleModal('${escapeHTML(item.ticker)}')" class="px-1.5 py-1 rounded-md text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 border border-amber-500/25 transition-colors whitespace-nowrap" title="Atur Estimasi DPS & Bulan Cair">Atur DPS</button>
+                <button type="button" data-onclick="openDividendModal('${escapeHTML(item.ticker)}')" class="px-1.5 py-1 rounded-md text-[11px] font-semibold bg-[#10B981]/15 hover:bg-[#10B981]/25 text-emerald-600 dark:text-[#10B981] border border-[#10B981]/25 transition-colors whitespace-nowrap" title="Catat Dividen Cair">Catat Cair</button>
               </div>
             </td>
           </tr>

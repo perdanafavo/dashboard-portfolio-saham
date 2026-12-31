@@ -1,5 +1,11 @@
 import { computeAllTimeMetrics, computeDrawdownMetrics, buildIndexedComparisonSeries } from "../nav-engine.js";
-import { MONTH_NAMES_ID, resolveRolloverMonthIndex, filterNavHistoryByRange } from "../state.js";
+import {
+  MONTH_NAMES_ID,
+  resolveEffectiveMonthIndexForSync,
+  applyYearRolloverState,
+  rollbackYearRolloverState,
+  filterNavHistoryByRange
+} from "../state.js";
 import {
   formatNum,
   formatIDR,
@@ -7,6 +13,7 @@ import {
   formatCompactIDR,
   formatPct,
   colorClass,
+  escapeHTML,
   isPrivacyMode,
   parseIDNumber,
   getNumInput,
@@ -40,6 +47,44 @@ export function createAnalyticsUI(ctx) {
   let selectedAnalyticsYear = null;
   let navHistoryRange = "ALL";
   let navHistoryMode = "nav";
+  let navHistoryYear = "ALL";
+
+  window.onNavHistoryYearChange = function () {
+    const sel = document.getElementById("nav-history-year-select");
+    navHistoryYear = sel ? sel.value || "ALL" : "ALL";
+    renderNavHistoryChart();
+  };
+
+  window.exportClosingBookCSV = function () {
+    const state = getState();
+    const yr = selectedAnalyticsYear || Number(state.meta?.activeYear);
+    const book = state.closingBooksByYear?.[yr];
+    if (!book) {
+      if (typeof showToast === "function") showToast(`Belum ada Buku Tutup Tahun untuk ${yr}.`, "warning");
+      return;
+    }
+    const headers = ["Ticker", "Nama", "Sektor", "Lembar", "Lot", "Avg Beli", "Harga Tutup", "Modal", "Valuasi Akhir", "Unrealized P/L", "Return (%)", "Bobot (%)"];
+    const rows = (book.holdings || []).map((h) => [
+      h.ticker,
+      h.name || "",
+      h.sector || "",
+      h.shares,
+      Number((h.shares / 100).toFixed(2)),
+      h.avgPrice,
+      h.closingPrice,
+      h.cost,
+      h.valuation,
+      h.unrealizedPL,
+      h.unrealizedPLPct,
+      h.weightPct
+    ]);
+    const cashWeight = book.summary.endingValuation > 0 ? Number(((book.summary.endingCash / book.summary.endingValuation) * 100).toFixed(2)) : 0;
+    rows.push(["KAS", "Saldo Kas RDN (Penutupan)", "Kas", "", "", "", "", book.summary.endingCash, book.summary.endingCash, 0, 0, cashWeight]);
+    if (typeof ctx.downloadCSV === "function") {
+      ctx.downloadCSV(`buku-tutup-tahun-${yr}.csv`, headers, rows);
+      if (typeof showToast === "function") showToast(`Export CSV Buku Tutup Tahun ${yr} berhasil diunduh`);
+    }
+  };
 
   window.setNavHistoryRange = function (rangeKey) {
     navHistoryRange = ["30D", "90D", "1Y", "ALL"].includes(rangeKey) ? rangeKey : "ALL";
@@ -70,8 +115,31 @@ export function createAnalyticsUI(ctx) {
     const ihsgNoteEl = document.getElementById("nav-history-ihsg-note");
     if (!canvas) return;
 
-    const rows = filterNavHistoryByRange(state.navHistory, navHistoryRange, getJakartaTimeInfo().dateStr);
-    const totalPoints = Array.isArray(state.navHistory) ? state.navHistory.length : 0;
+    const rawHistory = Array.isArray(state.navHistory) ? state.navHistory : [];
+    const navYears = Array.from(
+      new Set(rawHistory.map((item) => String(item?.date || "").slice(0, 4)).filter((y) => /^\d{4}$/.test(y)))
+    ).sort((a, b) => Number(b) - Number(a));
+    const navYrSel = document.getElementById("nav-history-year-select");
+    if (navYrSel) {
+      if (navYears.length > 1) {
+        navYrSel.classList.remove("hidden");
+        navYrSel.innerHTML = [
+          `<option value="ALL">Semua Tahun</option>`,
+          ...navYears.map((y) => `<option value="${y}">${y}</option>`)
+        ].join("");
+        if (navHistoryYear !== "ALL" && !navYears.includes(navHistoryYear)) navHistoryYear = "ALL";
+        navYrSel.value = navHistoryYear;
+      } else {
+        navHistoryYear = "ALL";
+        navYrSel.classList.add("hidden");
+      }
+    }
+
+    const yearScopedHistory = navHistoryYear === "ALL"
+      ? rawHistory
+      : rawHistory.filter((item) => String(item?.date || "").startsWith(`${navHistoryYear}-`));
+    const rows = filterNavHistoryByRange(yearScopedHistory, navHistoryRange, getJakartaTimeInfo().dateStr);
+    const totalPoints = yearScopedHistory.length;
 
     if (rows.length < 2) {
       if (badgeEl) {
@@ -257,28 +325,36 @@ export function createAnalyticsUI(ctx) {
 
   window.updateBenchmarkInputs = function () {
     const state = getState();
-    const ihsgStart = getNumInput("bench-ihsg-start");
-    const ihsgEnd = getNumInput("bench-ihsg-end");
-    const lq45Start = getNumInput("bench-lq45-start");
-    const lq45End = getNumInput("bench-lq45-end");
+    const pairs = [
+      ["bench-ihsg-start", getNumInput("bench-ihsg-start")],
+      ["bench-ihsg-end", getNumInput("bench-ihsg-end")],
+      ["bench-lq45-start", getNumInput("bench-lq45-start")],
+      ["bench-lq45-end", getNumInput("bench-lq45-end")]
+    ];
+    const invalidIds = pairs.filter(([, val]) => !Number.isFinite(val) || val <= 0).map(([id]) => id);
+    pairs.forEach(([id]) => {
+      document.getElementById(id)?.classList.remove("input-error-ring");
+    });
 
-    if (
-      !Number.isFinite(ihsgStart) || ihsgStart <= 0 ||
-      !Number.isFinite(ihsgEnd) || ihsgEnd <= 0 ||
-      !Number.isFinite(lq45Start) || lq45Start <= 0 ||
-      !Number.isFinite(lq45End) || lq45End <= 0
-    ) {
+    if (invalidIds.length > 0) {
       if (typeof showToast === "function") {
-        showToast("Nilai indeks IHSG & LQ45 harus berupa angka lebih dari 0.", "warning");
+        showToast("Nilai indeks IHSG & LQ45 harus berupa angka lebih dari 0 (dikembalikan ke nilai terakhir).", "warning");
       }
       renderAnalyticsTab();
+      invalidIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add("input-error-ring");
+          setTimeout(() => el.classList.remove("input-error-ring"), 2200);
+        }
+      });
       return;
     }
 
-    state.benchmark.ihsgStart = ihsgStart;
-    state.benchmark.ihsgEnd = ihsgEnd;
-    state.benchmark.lq45Start = lq45Start;
-    state.benchmark.lq45End = lq45End;
+    state.benchmark.ihsgStart = pairs[0][1];
+    state.benchmark.ihsgEnd = pairs[1][1];
+    state.benchmark.lq45Start = pairs[2][1];
+    state.benchmark.lq45End = pairs[3][1];
     commitStateChange("Benchmark IHSG & LQ45 diperbarui");
   };
 
@@ -311,8 +387,15 @@ export function createAnalyticsUI(ctx) {
     const jkt = getJakartaTimeInfo();
     const activeYr = Number(state.meta.activeYear) || jkt.year;
     ensureYearStructure(activeYr);
+    const moIdx = resolveEffectiveMonthIndexForSync(activeYr, jkt.year, jkt.monthIndex);
+    if (moIdx < 0) {
+      if (typeof showToast === "function") {
+        showToast(`Tahun aktif (${activeYr}) lebih maju dari kalender hari ini (${jkt.dateStr}). Snapshot bulanan dilewati agar tidak mencemari ${activeYr}.`, "warning");
+      }
+      return;
+    }
     const m = computeMetrics();
-    const row = state.monthlyHistoryByYear[activeYr][jkt.monthIndex];
+    const row = state.monthlyHistoryByYear[activeYr][moIdx];
     if (row) {
       row.portfolio = Number(m.ytdReturnPct.toFixed(4));
       row.ihsg = Number(m.ihsgReturnPct.toFixed(4));
@@ -325,7 +408,7 @@ export function createAnalyticsUI(ctx) {
       ann.lq45 = Number(m.lq45ReturnPct.toFixed(4));
     }
     selectedAnalyticsYear = activeYr;
-    commitStateChange(`Snapshot kinerja bulan ${MONTH_NAMES_ID[jkt.monthIndex]} ${activeYr} tersimpan`);
+    commitStateChange(`Snapshot kinerja bulan ${MONTH_NAMES_ID[moIdx]} ${activeYr} tersimpan`);
   };
 
   window.toggleYearRolloverSubmit = function () {
@@ -373,47 +456,15 @@ export function createAnalyticsUI(ctx) {
     const state = getState();
     const m = computeMetrics();
     const jkt = getJakartaTimeInfo();
-    const oldYear = Number(state.meta.activeYear) || jkt.year;
     const newYear = Number(document.getElementById("rollover-new-year").value);
 
-    if (!Number.isFinite(newYear) || newYear <= oldYear) {
-      if (typeof showToast === "function") {
-        showToast(`Tahun baru harus lebih besar dari tahun aktif saat ini (${oldYear}).`, "error");
-      }
+    const res = applyYearRolloverState(state, m, newYear, jkt);
+    if (!res.ok) {
+      if (typeof showToast === "function") showToast(res.error, "error");
       return;
     }
 
-    ensureYearStructure(oldYear);
-    const oldAnn = state.annualHistory.find((a) => Number(a.year) === oldYear);
-    if (oldAnn) {
-      oldAnn.portfolio = Number(m.ytdReturnPct.toFixed(4));
-      oldAnn.ihsg = Number(m.ihsgReturnPct.toFixed(4));
-      oldAnn.lq45 = Number(m.lq45ReturnPct.toFixed(4));
-    }
-    const targetMonthIdx = resolveRolloverMonthIndex(oldYear, jkt.year, jkt.monthIndex);
-    const oldLastMo = state.monthlyHistoryByYear[oldYear]?.[targetMonthIdx];
-    if (oldLastMo && oldLastMo.portfolio === null) {
-      oldLastMo.portfolio = Number(m.ytdReturnPct.toFixed(4));
-      oldLastMo.ihsg = Number(m.ihsgReturnPct.toFixed(4));
-      oldLastMo.lq45 = Number(m.lq45ReturnPct.toFixed(4));
-    }
-
-    state.meta.initialNav = m.currentNav > 0 ? m.currentNav : m.initNav;
-    state.meta.initialUnits = m.totalUnits;
-    state.meta.initialCapital = m.totalValuation;
-    state.meta.activeYear = newYear;
-    if (Array.isArray(state.mutations) && state.mutations.length > 0) {
-      if (!state.mutationsHistoryByYear || typeof state.mutationsHistoryByYear !== "object" || Array.isArray(state.mutationsHistoryByYear)) {
-        state.mutationsHistoryByYear = {};
-      }
-      state.mutationsHistoryByYear[oldYear] = state.mutations.map((mut) => ({ ...mut }));
-    }
-    state.mutations = [];
-
-    state.benchmark.ihsgStart = state.benchmark.ihsgEnd;
-    state.benchmark.lq45Start = state.benchmark.lq45End;
-    ensureYearStructure(newYear);
-    selectedAnalyticsYear = newYear;
+    selectedAnalyticsYear = res.newYear;
 
     const divYearSel = document.getElementById("div-year-select");
     if (divYearSel) divYearSel.dataset.userPicked = "";
@@ -422,7 +473,40 @@ export function createAnalyticsUI(ctx) {
     if (typeof window.resetMutationsYearView === "function") window.resetMutationsYearView();
 
     closeModal("modal-year-rollover");
-    commitStateChange(`Tutup buku ${oldYear} selesai. Tahun ${newYear} dimulai dari 0,00%`);
+    commitStateChange(`Tutup buku ${res.oldYear} selesai (Buku Tutup Tahun tersimpan). Tahun ${res.newYear} dimulai dari 0,00%`);
+  };
+
+  window.rollbackLastYearRollover = function () {
+    const state = getState();
+    const undo = state.lastRolloverUndo;
+    if (!undo) {
+      if (typeof showToast === "function") showToast("Tidak ada riwayat Tutup Buku yang bisa dibatalkan.", "warning");
+      return;
+    }
+    const newMutCount = Array.isArray(state.mutations) ? state.mutations.length : 0;
+    const warnExtra = newMutCount > 0
+      ? ` Perhatian: ${newMutCount} mutasi baru di tahun ${undo.newYear} akan ikut dibatalkan.`
+      : "";
+    ctx.askConfirm(
+      `Batalkan Tutup Buku ${undo.oldYear} → ${undo.newYear}?`,
+      `Tahun aktif, patokan NAV awal, benchmark, dan ${undo.mutations.length} mutasi tahun ${undo.oldYear} akan dikembalikan persis seperti sebelum Tutup Buku.${warnExtra}`,
+      () => {
+        const curState = getState();
+        const res = rollbackYearRolloverState(curState);
+        if (!res.ok) {
+          if (typeof showToast === "function") showToast(res.error, "error");
+          return;
+        }
+        selectedAnalyticsYear = res.restoredYear;
+        const divYearSel = document.getElementById("div-year-select");
+        if (divYearSel) divYearSel.dataset.userPicked = "";
+        const portoDivSel = document.getElementById("porto-div-recap-year-select");
+        if (portoDivSel) portoDivSel.dataset.userPicked = "";
+        if (typeof window.resetMutationsYearView === "function") window.resetMutationsYearView();
+        commitStateChange(`Tutup buku dibatalkan. Kembali ke tahun aktif ${res.restoredYear}`);
+      },
+      { confirmLabel: `Rollback ke ${undo.oldYear}` }
+    );
   };
 
   function renderAnalyticsTab() {
@@ -433,7 +517,11 @@ export function createAnalyticsUI(ctx) {
 
     const yearSel = document.getElementById("analytics-year-select");
     const allYears = Array.from(
-      new Set([...state.annualHistory.map((a) => Number(a.year)), ...Object.keys(state.monthlyHistoryByYear).map(Number)])
+      new Set([
+        ...state.annualHistory.map((a) => Number(a.year)),
+        ...Object.keys(state.monthlyHistoryByYear).map(Number),
+        ...Object.keys(state.closingBooksByYear || {}).map(Number)
+      ])
     )
       .filter((y) => y >= 2000)
       .sort((a, b) => b - a);
@@ -443,22 +531,101 @@ export function createAnalyticsUI(ctx) {
     ensureYearStructure(viewYr);
 
     if (yearSel) {
-      yearSel.innerHTML = allYears.map((y) => `<option value="${y}">${y}</option>`).join("");
+      yearSel.innerHTML = allYears
+        .map((y) => {
+          const isClosed = Boolean(state.closingBooksByYear?.[y]);
+          const suffix = y === activeYr ? " (Aktif)" : (isClosed ? " (Tutup Buku)" : "");
+          return `<option value="${y}">${y}${suffix}</option>`;
+        })
+        .join("");
       yearSel.value = String(viewYr);
     }
 
-    setNumInput("bench-ihsg-start", state.benchmark.ihsgStart, 2);
-    setNumInput("bench-ihsg-end", state.benchmark.ihsgEnd, 2);
-    setNumInput("bench-lq45-start", state.benchmark.lq45Start, 2);
-    setNumInput("bench-lq45-end", state.benchmark.lq45End, 2);
+    // Rollback banner
+    const undoBanner = document.getElementById("rollover-undo-banner");
+    if (undoBanner) {
+      const undo = state.lastRolloverUndo;
+      if (undo && Number(undo.oldYear) >= 2000) {
+        undoBanner.classList.remove("hidden");
+        const titleEl = document.getElementById("rollover-undo-title");
+        const descEl = document.getElementById("rollover-undo-desc");
+        const btnLbl = document.getElementById("rollover-undo-btn-label");
+        if (titleEl) titleEl.textContent = `Tutup Buku ${undo.oldYear} → ${undo.newYear} dapat dibatalkan (Rollback)`;
+        if (descEl) {
+          descEl.textContent = `Menyimpan snapshot ${undo.mutations.length} mutasi & benchmark pra-rollover. Gunakan jika ada transaksi akhir ${undo.oldYear} yang tertinggal.`;
+        }
+        if (btnLbl) btnLbl.textContent = `Rollback ke ${undo.oldYear}`;
+      } else {
+        undoBanner.classList.add("hidden");
+      }
+    }
 
-    const ihsgBadge = document.getElementById("bench-ihsg-pct-badge");
-    ihsgBadge.textContent = formatPct(m.ihsgReturnPct);
-    ihsgBadge.className = `text-[11px] font-sans tabular-nums font-bold ${colorClass(m.ihsgReturnPct)}`;
+    const closingBook = state.closingBooksByYear?.[viewYr] || null;
+    const isViewingActiveYear = viewYr === activeYr;
+    const benchNoteEl = document.getElementById("bench-archive-note");
+    const benchInputIds = ["bench-ihsg-start", "bench-ihsg-end", "bench-lq45-start", "bench-lq45-end"];
 
-    const lqBadge = document.getElementById("bench-lq45-pct-badge");
-    lqBadge.textContent = formatPct(m.lq45ReturnPct);
-    lqBadge.className = `text-[11px] font-sans tabular-nums font-bold ${colorClass(m.lq45ReturnPct)}`;
+    if (isViewingActiveYear) {
+      setNumInput("bench-ihsg-start", state.benchmark.ihsgStart, 2);
+      setNumInput("bench-ihsg-end", state.benchmark.ihsgEnd, 2);
+      setNumInput("bench-lq45-start", state.benchmark.lq45Start, 2);
+      setNumInput("bench-lq45-end", state.benchmark.lq45End, 2);
+      benchInputIds.forEach((id) => {
+        const inp = document.getElementById(id);
+        if (inp) inp.disabled = false;
+      });
+      if (benchNoteEl) benchNoteEl.classList.add("hidden");
+
+      const ihsgBadge = document.getElementById("bench-ihsg-pct-badge");
+      ihsgBadge.textContent = formatPct(m.ihsgReturnPct);
+      ihsgBadge.className = `text-[11px] font-sans tabular-nums font-bold ${colorClass(m.ihsgReturnPct)}`;
+
+      const lqBadge = document.getElementById("bench-lq45-pct-badge");
+      lqBadge.textContent = formatPct(m.lq45ReturnPct);
+      lqBadge.className = `text-[11px] font-sans tabular-nums font-bold ${colorClass(m.lq45ReturnPct)}`;
+    } else if (closingBook && closingBook.benchmark) {
+      const hb = closingBook.benchmark;
+      setNumInput("bench-ihsg-start", hb.ihsgStart, 2);
+      setNumInput("bench-ihsg-end", hb.ihsgEnd, 2);
+      setNumInput("bench-lq45-start", hb.lq45Start, 2);
+      setNumInput("bench-lq45-end", hb.lq45End, 2);
+      benchInputIds.forEach((id) => {
+        const inp = document.getElementById(id);
+        if (inp) inp.disabled = true;
+      });
+      if (benchNoteEl) {
+        benchNoteEl.textContent = `Menampilkan benchmark historis terkunci tahun ${viewYr} (Hanya Baca). Pilih tahun aktif ${activeYr} untuk mengubah benchmark berjalan.`;
+        benchNoteEl.classList.remove("hidden");
+      }
+      const ihsgBadge = document.getElementById("bench-ihsg-pct-badge");
+      ihsgBadge.textContent = formatPct(closingBook.summary.ihsgReturnPct);
+      ihsgBadge.className = `text-[11px] font-sans tabular-nums font-bold ${colorClass(closingBook.summary.ihsgReturnPct)}`;
+
+      const lqBadge = document.getElementById("bench-lq45-pct-badge");
+      lqBadge.textContent = formatPct(closingBook.summary.lq45ReturnPct);
+      lqBadge.className = `text-[11px] font-sans tabular-nums font-bold ${colorClass(closingBook.summary.lq45ReturnPct)}`;
+    } else {
+      setNumInput("bench-ihsg-start", state.benchmark.ihsgStart, 2);
+      setNumInput("bench-ihsg-end", state.benchmark.ihsgEnd, 2);
+      setNumInput("bench-lq45-start", state.benchmark.lq45Start, 2);
+      setNumInput("bench-lq45-end", state.benchmark.lq45End, 2);
+      benchInputIds.forEach((id) => {
+        const inp = document.getElementById(id);
+        if (inp) inp.disabled = true;
+      });
+      if (benchNoteEl) {
+        benchNoteEl.textContent = `Arsip tahun ${viewYr} tidak memiliki snapshot angka indeks awal/akhir. Input benchmark hanya dapat diedit pada tahun aktif (${activeYr}).`;
+        benchNoteEl.classList.remove("hidden");
+      }
+      const annView = state.annualHistory.find((a) => Number(a.year) === viewYr);
+      const ihsgBadge = document.getElementById("bench-ihsg-pct-badge");
+      ihsgBadge.textContent = annView && annView.ihsg !== null ? formatPct(annView.ihsg) : "—";
+      ihsgBadge.className = `text-[11px] font-sans tabular-nums font-bold ${annView && annView.ihsg !== null ? colorClass(annView.ihsg) : "text-slate-400 dark:text-[#8E9BA8]"}`;
+
+      const lqBadge = document.getElementById("bench-lq45-pct-badge");
+      lqBadge.textContent = annView && annView.lq45 !== null ? formatPct(annView.lq45) : "—";
+      lqBadge.className = `text-[11px] font-sans tabular-nums font-bold ${annView && annView.lq45 !== null ? colorClass(annView.lq45) : "text-slate-400 dark:text-[#8E9BA8]"}`;
+    }
 
     ["ana-kpi-year-1", "ana-kpi-year-2", "ana-kpi-year-3", "monthly-chart-year-label", "monthly-table-year-label"].forEach((id) => {
       const el = document.getElementById(id);
@@ -466,10 +633,9 @@ export function createAnalyticsUI(ctx) {
     });
 
     const annActive = state.annualHistory.find((a) => Number(a.year) === viewYr);
-    const isViewingActiveYear = viewYr === activeYr;
-    const portoDisplay = annActive && annActive.portfolio !== null ? annActive.portfolio : (isViewingActiveYear ? m.ytdReturnPct : 0);
-    const ihsgDisplay = annActive && annActive.ihsg !== null ? annActive.ihsg : (isViewingActiveYear ? m.ihsgReturnPct : 0);
-    const lq45Display = annActive && annActive.lq45 !== null ? annActive.lq45 : (isViewingActiveYear ? m.lq45ReturnPct : 0);
+    const portoDisplay = isViewingActiveYear ? m.ytdReturnPct : (annActive && annActive.portfolio !== null ? annActive.portfolio : 0);
+    const ihsgDisplay = isViewingActiveYear ? m.ihsgReturnPct : (annActive && annActive.ihsg !== null ? annActive.ihsg : 0);
+    const lq45Display = isViewingActiveYear ? m.lq45ReturnPct : (annActive && annActive.lq45 !== null ? annActive.lq45 : 0);
 
     const portoEl = document.getElementById("ana-kpi-porto-ytd");
     portoEl.textContent = formatPct(portoDisplay);
@@ -568,6 +734,98 @@ export function createAnalyticsUI(ctx) {
       alphaSub.textContent = `IHSG CAGR: ${formatPct(allTime.ihsgCagrPct)} / thn`;
     }
 
+    // Closing Book Archive Card (Buku Tutup Tahun)
+    const cbCard = document.getElementById("closing-book-card");
+    if (cbCard) {
+      if (closingBook) {
+        cbCard.classList.remove("hidden");
+        const yrLbl = document.getElementById("closing-book-year-label");
+        const dateBadge = document.getElementById("closing-book-date-badge");
+        const csvLbl = document.getElementById("closing-book-csv-label");
+        if (yrLbl) yrLbl.textContent = String(closingBook.year);
+        if (dateBadge) dateBadge.textContent = `Ditutup ${closingBook.closedDateWIB || `${closingBook.year}-12-31`}`;
+        if (csvLbl) csvLbl.textContent = `Export CSV Arsip ${closingBook.year}`;
+
+        const s = closingBook.summary;
+        const kpiGrid = document.getElementById("closing-book-kpi-grid");
+        if (kpiGrid) {
+          kpiGrid.innerHTML = `
+            <div class="p-4">
+              <div class="text-slate-500 dark:text-[#8E9BA8] font-medium">Valuasi Penutupan</div>
+              <div class="text-base font-extrabold font-sans tabular-nums text-slate-900 dark:text-[#EEF2F6] mt-1">${formatIDR(s.endingValuation)}</div>
+              <div class="text-[11px] font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-0.5">Saham ${formatCompactIDR(s.endingStockVal)} • Kas ${formatCompactIDR(s.endingCash)}</div>
+            </div>
+            <div class="p-4">
+              <div class="text-slate-500 dark:text-[#8E9BA8] font-medium">NAV Akhir &amp; Unit</div>
+              <div class="text-base font-extrabold font-sans tabular-nums text-slate-900 dark:text-[#EEF2F6] mt-1">${formatNum(s.endingNav, 4)}</div>
+              <div class="text-[11px] font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-0.5">${formatNum(s.endingUnits, 4)} unit • Awal ${formatNum(s.initialNav, 4)}</div>
+            </div>
+            <div class="p-4">
+              <div class="text-slate-500 dark:text-[#8E9BA8] font-medium">Top Up Bersih &amp; Dividen</div>
+              <div class="text-base font-extrabold font-sans tabular-nums text-slate-900 dark:text-[#EEF2F6] mt-1">${formatSignedIDR(s.netTopUp)}</div>
+              <div class="text-[11px] font-sans tabular-nums text-emerald-600 dark:text-[#10B981] mt-0.5">Dividen ${closingBook.year}: ${formatIDR(s.dividendsTotal)}</div>
+            </div>
+            <div class="p-4">
+              <div class="text-slate-500 dark:text-[#8E9BA8] font-medium">Realized P/L (${closingBook.year})</div>
+              <div class="text-base font-extrabold font-sans tabular-nums ${colorClass(s.realizedPLTotal)} mt-1">${formatSignedIDR(s.realizedPLTotal)}</div>
+              <div class="text-[11px] font-sans tabular-nums text-slate-500 dark:text-[#8E9BA8] mt-0.5">${closingBook.holdings.length} emiten akhir tahun</div>
+            </div>
+          `;
+        }
+
+        const cbBody = document.getElementById("closing-book-holdings-body");
+        if (cbBody) {
+          const rowsHTML = (closingBook.holdings || []).map((h) => `
+            <tr class="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
+              <td class="sticky-col-first py-2.5 px-4 whitespace-nowrap">
+                <div class="font-sans font-bold text-slate-900 dark:text-[#EEF2F6]">${escapeHTML(h.ticker)}</div>
+                <div class="text-[11px] text-slate-500 dark:text-[#8E9BA8] truncate max-w-[160px]">${escapeHTML(h.name || "")}</div>
+              </td>
+              <td class="py-2.5 px-3 text-slate-600 dark:text-[#8E9BA8] whitespace-nowrap">${escapeHTML(h.sector || "Lainnya")}</td>
+              <td class="py-2.5 px-3 text-right font-sans tabular-nums text-slate-900 dark:text-[#EEF2F6] whitespace-nowrap">${Number(h.shares).toLocaleString("id-ID")} <span class="text-[11px] text-slate-400 dark:text-[#8E9BA8]">(${formatNum(h.shares / 100, 1)} lot)</span></td>
+              <td class="py-2.5 px-3 text-right font-sans tabular-nums text-slate-600 dark:text-[#8E9BA8] whitespace-nowrap">${formatNum(h.avgPrice, 2)}</td>
+              <td class="py-2.5 px-3 text-right font-sans tabular-nums font-semibold text-slate-900 dark:text-[#EEF2F6] whitespace-nowrap">${formatNum(h.closingPrice, 0)}</td>
+              <td class="py-2.5 px-3 text-right font-sans tabular-nums text-slate-600 dark:text-[#8E9BA8] whitespace-nowrap">${formatIDR(h.cost)}</td>
+              <td class="py-2.5 px-3 text-right font-sans tabular-nums font-semibold text-slate-900 dark:text-[#EEF2F6] whitespace-nowrap">${formatIDR(h.valuation)}</td>
+              <td class="py-2.5 px-3 text-right font-sans tabular-nums font-semibold whitespace-nowrap ${colorClass(h.unrealizedPL)}">${formatSignedIDR(h.unrealizedPL)} <span class="text-[11px]">(${formatPct(h.unrealizedPLPct)})</span></td>
+              <td class="py-2.5 px-4 text-right font-sans tabular-nums font-semibold text-slate-700 dark:text-[#EEF2F6] whitespace-nowrap">${formatNum(h.weightPct, 2)}%</td>
+            </tr>
+          `).join("");
+          const cashWt = s.endingValuation > 0 ? (s.endingCash / s.endingValuation) * 100 : 0;
+          cbBody.innerHTML = rowsHTML + `
+            <tr class="bg-slate-50/50 dark:bg-[#0C1117]/40">
+              <td class="py-2.5 px-4 font-sans font-bold text-slate-700 dark:text-[#EEF2F6]">KAS RDN</td>
+              <td class="py-2.5 px-3 text-slate-500 dark:text-[#8E9BA8]">Kas</td>
+              <td class="py-2.5 px-3 text-right text-slate-400 dark:text-[#8E9BA8]">—</td>
+              <td class="py-2.5 px-3 text-right text-slate-400 dark:text-[#8E9BA8]">—</td>
+              <td class="py-2.5 px-3 text-right text-slate-400 dark:text-[#8E9BA8]">—</td>
+              <td class="py-2.5 px-3 text-right font-sans tabular-nums text-slate-600 dark:text-[#8E9BA8] whitespace-nowrap">${formatIDR(s.endingCash)}</td>
+              <td class="py-2.5 px-3 text-right font-sans tabular-nums font-semibold text-slate-900 dark:text-[#EEF2F6] whitespace-nowrap">${formatIDR(s.endingCash)}</td>
+              <td class="py-2.5 px-3 text-right font-sans tabular-nums text-slate-400 dark:text-[#8E9BA8] whitespace-nowrap">${formatIDR(0)} (0,00%)</td>
+              <td class="py-2.5 px-4 text-right font-sans tabular-nums font-semibold text-slate-700 dark:text-[#EEF2F6] whitespace-nowrap">${formatNum(cashWt, 2)}%</td>
+            </tr>
+          `;
+        }
+
+        const cbFoot = document.getElementById("closing-book-holdings-foot");
+        if (cbFoot) {
+          const totalUnr = s.endingStockVal - s.endingStockCost;
+          const totalUnrPct = s.endingStockCost > 0 ? (totalUnr / s.endingStockCost) * 100 : 0;
+          cbFoot.innerHTML = `
+            <tr>
+              <td colspan="5" class="py-3 px-4 text-slate-900 dark:text-[#EEF2F6]">Total Portofolio Penutupan ${closingBook.year}</td>
+              <td class="py-3 px-3 text-right font-sans tabular-nums text-slate-700 dark:text-[#EEF2F6] whitespace-nowrap">${formatIDR(s.endingStockCost + s.endingCash)}</td>
+              <td class="py-3 px-3 text-right font-sans tabular-nums text-slate-900 dark:text-[#EEF2F6] whitespace-nowrap">${formatIDR(s.endingValuation)}</td>
+              <td class="py-3 px-3 text-right font-sans tabular-nums whitespace-nowrap ${colorClass(totalUnr)}">${formatSignedIDR(totalUnr)} (${formatPct(totalUnrPct)})</td>
+              <td class="py-3 px-4 text-right font-sans tabular-nums text-slate-900 dark:text-[#EEF2F6]">100,00%</td>
+            </tr>
+          `;
+        }
+      } else {
+        cbCard.classList.add("hidden");
+      }
+    }
+
     // Historical Daily NAV Curve
     renderNavHistoryChart();
 
@@ -580,7 +838,7 @@ export function createAnalyticsUI(ctx) {
         const aL = r.portfolio !== null && r.lq45 !== null ? r.portfolio - r.lq45 : null;
         return `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
-            <td class="py-2.5 px-5 font-sans font-bold text-slate-900 dark:text-[#EEF2F6]">${MONTH_NAMES_ID[r.monthIndex]}</td>
+            <td class="sticky-col-first py-2.5 px-5 font-sans font-bold text-slate-900 dark:text-[#EEF2F6]">${MONTH_NAMES_ID[r.monthIndex]}</td>
             <td class="py-2 px-4 text-right">
               <input type="text" inputmode="decimal" data-num-input="signed-dec" data-num-decimals="2" data-num-min-decimals="2" value="${r.portfolio !== null ? formatNum(r.portfolio, 2) : ""}" placeholder="—" data-onchange="updateMonthlyHistoryCell(${viewYr}, ${r.monthIndex}, 'portfolio', this.value)" class="w-24 px-2 py-1 rounded-md text-right font-sans tabular-nums font-semibold bg-transparent hover:bg-slate-100 dark:hover:bg-[#0C1117] border border-transparent focus:border-[#10B981] focus:outline-none ${r.portfolio !== null ? colorClass(r.portfolio) : "text-slate-400 dark:text-[#8E9BA8]"}" />
             </td>
@@ -624,8 +882,20 @@ export function createAnalyticsUI(ctx) {
       });
     }
 
-    // Annual Charts & Table
-    const annList = [...state.annualHistory].sort((a, b) => a.year - b.year);
+    // Annual Charts & Table (active year always mirrors live metrics to stay 100% synced with Tab 1)
+    const annList = [...state.annualHistory]
+      .sort((a, b) => a.year - b.year)
+      .map((a) => {
+        if (Number(a.year) === activeYr) {
+          return {
+            ...a,
+            portfolio: Number(m.ytdReturnPct.toFixed(4)),
+            ihsg: Number(m.ihsgReturnPct.toFixed(4)),
+            lq45: Number(m.lq45ReturnPct.toFixed(4))
+          };
+        }
+        return a;
+      });
     let cumTopUp = 0;
     const cumSeries = [];
     const aBody = document.getElementById("annual-history-table-body");
@@ -637,7 +907,7 @@ export function createAnalyticsUI(ctx) {
         const alphaI = a.portfolio !== null && a.ihsg !== null ? a.portfolio - a.ihsg : null;
         return `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
-            <td class="py-2.5 px-5 font-sans tabular-nums font-bold text-slate-900 dark:text-[#EEF2F6]">${a.year}</td>
+            <td class="sticky-col-first py-2.5 px-5 font-sans tabular-nums font-bold text-slate-900 dark:text-[#EEF2F6]">${a.year}</td>
             <td class="py-2.5 px-4 text-right font-sans tabular-nums font-bold ${a.portfolio !== null ? colorClass(a.portfolio) : "text-slate-400 dark:text-[#8E9BA8]"}">${a.portfolio !== null ? formatPct(a.portfolio) : "—"}</td>
             <td class="py-2.5 px-4 text-right font-sans tabular-nums ${a.ihsg !== null ? colorClass(a.ihsg) : "text-slate-400 dark:text-[#8E9BA8]"}">${a.ihsg !== null ? formatPct(a.ihsg) : "—"}</td>
             <td class="py-2.5 px-4 text-right font-sans tabular-nums ${a.lq45 !== null ? colorClass(a.lq45) : "text-slate-400 dark:text-[#8E9BA8]"}">${a.lq45 !== null ? formatPct(a.lq45) : "—"}</td>
@@ -717,7 +987,7 @@ export function createAnalyticsUI(ctx) {
           maintainAspectRatio: false,
           scales: {
             x: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } }, grid: { display: false } },
-            y: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 10 }, callback: (v) => formatCompactIDR(v) }, grid: { color: getChartGridColor() } }
+            y: { ticks: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 }, callback: (v) => formatCompactIDR(v) }, grid: { color: getChartGridColor() } }
           },
           plugins: {
             legend: { labels: { color: getChartTextColor(), font: { family: CHART_FONT_FAMILY, size: 11 } } },

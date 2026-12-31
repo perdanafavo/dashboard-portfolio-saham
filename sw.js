@@ -3,7 +3,7 @@
 // Strategy: Network-First with Cache Fallback for local static assets
 // =========================================================================
 
-const CACHE_NAME = "portfolio-nav-cache-v4";
+const CACHE_NAME = "portfolio-nav-cache-v5";
 const CORE_ASSETS = [
   "./",
   "./index.html",
